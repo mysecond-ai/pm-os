@@ -1,6 +1,8 @@
 # pm-os — the mySecond PM Operating System for Claude Code
 
-This is the public install shell for [mySecond](https://mysecond.ai). It contains **no product content**: installing it gives you the `/mysecond` login skill and five workspace-sync hooks. Your team's skills, agents, workflows, and shared context are delivered by the mySecond service **after** you connect with `/mysecond`, and they stay current from then on — Claude Code checks for updates at each session start, no plugin update required. It registers skills when a session starts, so anything newly downloaded is available from the session after.
+This is the public install shell for [mySecond](https://mysecond.ai). It contains **no product content**: installing it gives you the `/mysecond` login skill and five workspace-sync hooks. Your team's skills, agents, workflows, and shared context are delivered by the mySecond service **after** you connect with `/mysecond`, and they stay current from then on: Claude Code checks for workspace updates at each session start. Once `/mysecond` has downloaded your workspace, it starts `/welcome` for you in the same session (unless you joined a teammate's workspace, which is already set up). After login, onboarding runs the welcome skill's own helper script, `scripts/companion.sh`, with your stored mySecond credential.
+
+**Plugin updates.** Claude Code leaves auto-update off for third-party marketplaces, so `/mysecond` turns it on for this one: it sets `autoUpdate: true` on the `mysecond` entry under `extraKnownMarketplaces` in your user settings (`~/.claude/settings.json`), the same switch as **/plugin › Marketplaces › mysecond › auto-update**. It changes no other value (the file is re-saved with 2-space indentation) and leaves a file it can't parse alone. If you turn it off there, `/mysecond` leaves it off.
 
 Canonical source: `https://github.com/mysecond-ai/pm-os`, linked from `https://app.mysecond.ai`. If you found this repository anywhere else, verify it against that link before installing.
 
@@ -13,7 +15,7 @@ From any Claude Code session:
 /plugin install pm-os@mysecond
 ```
 
-Then **restart Claude Code** — quit and reopen it. Claude Code registers a newly installed plugin's skills at session start, so `/mysecond` becomes available on the next launch. Run `/mysecond` there to connect your workspace. Not a customer yet? `/mysecond` will point you to `https://app.mysecond.ai/activate` to start a trial.
+On current Claude Code, `/plugin install` turns the plugin on right away. If you installed from your shell (`claude plugin install`), run `/reload-plugins` in your session. On older versions, if `/mysecond` doesn't appear, restart Claude Code. Then run `/mysecond` to connect your workspace; once the download finishes, it starts `/welcome` for you. Not a customer yet? `/mysecond` will point you to `https://app.mysecond.ai/activate` to start a trial.
 
 Requirements: Claude Code (tested on 2.1.x), `bash`, `curl`. The sync hooks run the mySecond CLI; on machines without a global `mysecond` binary they use `npx`, which requires Node.js ≥ 20.
 

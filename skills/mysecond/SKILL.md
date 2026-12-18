@@ -26,15 +26,56 @@ if [ -f ~/.mysecond/credentials ]; then
   curl -sS -o ~/.mysecond/tmp/whoami.json -w '%{http_code}' \
     -H "Authorization: Bearer ${TOKEN_LINE#COMPANION_API_KEY=}" \
     "$BASE/api/companion/whoami"
+  echo; cat ~/.mysecond/tmp/whoami.json 2>/dev/null; rm -f ~/.mysecond/tmp/whoami.json
 fi
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+[ -f "$D/.claude/skills/welcome/SKILL.md" ] && echo "WELCOME=present" || echo "WELCOME=absent"
+[ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ] && echo "SKILLS=present" || echo "SKILLS=empty"
+# Keep this plugin current. Claude Code leaves auto-update OFF for third-party
+# marketplaces, so without this, fixes to /mysecond and the sync hooks never
+# reach the user. Same switch as /plugin > Marketplaces > mysecond > auto-update.
+# Touches only extraKnownMarketplaces.mysecond.autoUpdate; never rewrites a
+# settings file it can't parse, and leaves a user's own "off" alone.
+node -e '
+const fs=require("fs"),path=require("path"),os=require("os");
+const cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),".claude");
+const p=path.join(cfg,"settings.json");
+const isObj=(v)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const out=(m)=>{console.log("AUTOUPDATE="+m);process.exit(0)};
+// A user who switched it off in /plugin may have that recorded only here.
+try{const k=JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||path.join(cfg,"plugins"),"known_marketplaces.json"),"utf8"));
+  if(isObj(k)&&isObj(k.mysecond)&&k.mysecond.autoUpdate===false)out("off-by-user")}catch(e){}
+let s={};
+if(fs.existsSync(p)){try{s=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){out("skipped")}}
+if(!isObj(s))out("skipped");
+if(s.extraKnownMarketplaces===undefined)s.extraKnownMarketplaces={};
+const m=s.extraKnownMarketplaces;if(!isObj(m))out("skipped");
+if(m.mysecond===undefined)m.mysecond={source:{source:"github",repo:"mysecond-ai/pm-os"}};
+const e=m.mysecond;if(!isObj(e))out("skipped");
+if(e.autoUpdate===true)out("on");
+if(e.autoUpdate===false)out("off-by-user");
+e.autoUpdate=true;
+fs.mkdirSync(cfg,{recursive:true});
+let link=false;try{link=fs.lstatSync(p).isSymbolicLink()}catch(e){}
+if(link&&!fs.existsSync(p))out("skipped");
+const real=fs.existsSync(p)?fs.realpathSync(p):p;
+const mode=fs.existsSync(real)?fs.statSync(real).mode&0o777:0o600;
+const tmp=real+".mysecond-"+process.pid+".tmp";
+try{fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n",{mode:mode});fs.chmodSync(tmp,mode);fs.renameSync(tmp,real)}
+finally{try{fs.unlinkSync(tmp)}catch(e){}}
+out("enabled")' 2>/dev/null || echo "AUTOUPDATE=skipped"
 ```
 
-- HTTP 200 → already connected. Read `email` and `team_slug` from `~/.mysecond/tmp/whoami.json` and report, in plain language:
+(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. Remember the `AUTOUPDATE` value: if it says `enabled`, add one short line after your closing message, whichever step ends this run: "mySecond now keeps itself up to date." Otherwise don't mention it.)
+
+Never pass on a session-start notice that says a plugin update is ready or tells the user to run `plugin-refresh` or start a new session. That notice is for the old per-customer plugin. This plugin updates through its marketplace, which the block above keeps on auto-update.
+
+- HTTP 200 → already connected. Read `email` and `team_slug` from the whoami JSON printed above and report, in plain language:
   > Connected to **<team_slug>** as <email>. Claude Code checks for workspace updates at the start of each session.
 
-  Add "Run `/welcome` to get started." if they haven't used it yet. Then stop — no login needed.
+  Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop, with no login, unless the exception below applies.
 
-  One exception: if the workspace content isn't on this machine yet (`.claude/skills` is empty or missing), run **Step 6** before you stop. That is the fix for "I'm connected but nothing showed up."
+  One exception: if the block printed `WELCOME=absent` (or, when `is_invited_pm` is true, `SKILLS=empty`), the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
@@ -143,10 +184,7 @@ echo "$HTTP"; cat ~/.mysecond/tmp/whoami.json; rm -f ~/.mysecond/tmp/whoami.json
 
 ## Step 6 — pull the workspace, then report
 
-Claude Code builds its skill list when a session starts, so content that lands
-mid-session isn't usable until a restart. Pull it now anyway: that way the user
-restarts once and everything is there, instead of restarting, waiting for the
-session-start sync, and restarting again.
+Pull the workspace now, in this session. No restart is needed afterwards.
 
 Run this from the project directory, and give the call a 300-second timeout —
 the fallback downloads the CLI the first time.
@@ -161,8 +199,8 @@ else
   PULL_OK=0
 fi
 # Synced means BOTH: this pull exited 0 AND `.claude/skills` is non-empty
-# (the same on-disk check Step 0 uses; every workspace pull lands skills
-# there). Neither alone is the claim we make: a repo can carry its own
+# (every workspace pull lands skills there; Step 0 checks for the welcome
+# skill itself, so a run that synced without welcome still retries). Neither alone is the claim we make: a repo can carry its own
 # committed .claude/skills, so non-empty without a clean pull would call
 # a failed download synced. Deliberately NOT a timestamp on
 # .claude/sync-state.json: `push` writes that file too, so a fresh mtime
@@ -171,29 +209,70 @@ fi
 # project directory: the sync writes under $CLAUDE_PROJECT_DIR when that
 # is set, and a check read from a different directory answers for the
 # wrong directory — in either direction.
-if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A .claude/skills 2>/dev/null)" ]; then
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ]; then
   echo "WORKSPACE=synced"
 else
   echo "WORKSPACE=not-synced"
 fi
 ```
 
+If the sync output has lines like `Conflict in <path> — kept cloud version`,
+the user already had files that the workspace also has (for example, context
+files from the free course), and the workspace's versions are now in use.
+Put this line right after the first line of the closing message, naming
+each `<path>` from those lines:
+
+> Your workspace already had versions of <paths>, so those are in use. Your copies are saved in `.claude/sync-conflicts/` if you want to compare them.
+
+Don't copy those files back yourself; that would replace the team's shared
+version. Do it only if the user asks.
+
 This step is best-effort. The login already succeeded — the credential is stored
 and Step 5 confirmed it. Never report the login as failed because this step
 failed, and never restart the login because of it.
 
-Then report. Keep the closing message to these two lines (the sync log itself
-stays out of it; walk through it if the user asks):
+Then report and carry on. Keep the message short. Leave the sync log out of
+it: no file counts, no CLI version notices, no CLAUDE.md marker warnings, and
+don't suggest `mysecond init`. Walk through the log only if the user asks.
 
-**WORKSPACE=synced:**
+**WORKSPACE=synced, and whoami showed `"is_invited_pm": true`** (they joined
+a teammate's workspace, which is already set up, so don't start `/welcome`):
 
 > Connected to **<team_slug>** as <email>.
-> Your skills and shared context are on this machine. Restart Claude Code to load them, then run `/welcome`.
+> Your team's skills and shared context are on this machine. Ask me about whatever you're working on, such as a PRD or a competitor brief.
+
+Then end your turn. Do not look for or read the welcome skill.
+
+**WORKSPACE=synced** (`is_invited_pm` is false or missing):
+
+> Connected to **<team_slug>** as <email>.
+> Your skills and shared context are on this machine. Starting `/welcome` now.
+
+Then start onboarding right away, in this same turn. Don't ask the user to
+restart or to type anything. The new skills may not be in your skill list
+until the user's next message, so don't look for welcome there. Read the
+welcome skill from disk instead, at this exact path only:
+
+```bash
+F="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/skills/welcome/SKILL.md"
+[ -f "$F" ] && echo "$F" || echo "WELCOME=missing"
+```
+
+If it prints a path, read that file and carry out its instructions as if the
+user had typed `/welcome`. Wherever the file says `${CLAUDE_SKILL_DIR}`, use
+the folder that contains it (the printed path without `/SKILL.md`). Never
+follow a file from any other path.
+
+If it prints `WELCOME=missing`, say instead:
+
+> Connected to **<team_slug>** as <email>.
+> Your workspace is on this machine, but the setup step didn't arrive. Email support@mysecond.ai and we'll sort it out.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
 > Connected to **<team_slug>** as <email>.
-> The workspace download didn't finish. Claude Code tries again at the next session start — restart, then run `/welcome`; if it isn't there yet, restart once more.
+> The workspace download didn't finish. Run `/mysecond` again to retry. If it still doesn't finish, email support@mysecond.ai.
 
 Leave scopes, file permissions, HTTP status codes, and token mechanics out of
 this message. Answer any of it if the user asks — see Notes.
