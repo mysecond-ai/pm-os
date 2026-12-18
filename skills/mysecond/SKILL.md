@@ -143,10 +143,9 @@ echo "$HTTP"; cat ~/.mysecond/tmp/whoami.json; rm -f ~/.mysecond/tmp/whoami.json
 
 ## Step 6 — pull the workspace, then report
 
-Claude Code builds its skill list when a session starts, so content that lands
-mid-session isn't usable until a restart. Pull it now anyway: that way the user
-restarts once and everything is there, instead of restarting, waiting for the
-session-start sync, and restarting again.
+Pull the workspace now, in this session. Claude Code watches the project's
+`.claude/skills/` folder and picks up skills added there during a session, so
+the synced skills (including `/welcome`) are usable without a restart.
 
 Run this from the project directory, and give the call a 300-second timeout —
 the fallback downloads the CLI the first time.
@@ -182,18 +181,25 @@ This step is best-effort. The login already succeeded — the credential is stor
 and Step 5 confirmed it. Never report the login as failed because this step
 failed, and never restart the login because of it.
 
-Then report. Keep the closing message to these two lines (the sync log itself
-stays out of it; walk through it if the user asks):
+Then report and carry on. Keep the message short (the sync log itself stays
+out of it; walk through it if the user asks):
 
 **WORKSPACE=synced:**
 
 > Connected to **<team_slug>** as <email>.
-> Your skills and shared context are on this machine. Restart Claude Code to load them, then run `/welcome`.
+> Your skills and shared context are on this machine. Starting `/welcome` now.
+
+Then start the `welcome` skill right away, in this same turn, as if the user
+had typed `/welcome`. Do not ask them to restart. If the `welcome` skill isn't
+in your skill list yet, say instead:
+
+> Connected to **<team_slug>** as <email>.
+> Your skills are on this machine. Run `/reload-skills`, then `/welcome`. If `/welcome` still doesn't appear, restart Claude Code and run it there.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
 > Connected to **<team_slug>** as <email>.
-> The workspace download didn't finish. Claude Code tries again at the next session start — restart, then run `/welcome`; if it isn't there yet, restart once more.
+> The workspace download didn't finish. Run `/mysecond` again to retry, or restart Claude Code (it retries at session start), then run `/welcome`.
 
 Leave scopes, file permissions, HTTP status codes, and token mechanics out of
 this message. Answer any of it if the user asks — see Notes.
