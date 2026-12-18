@@ -199,7 +199,7 @@ in your skill list yet, say instead:
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
 > Connected to **<team_slug>** as <email>.
-> The workspace download didn't finish. Run `/mysecond` again to retry, or restart Claude Code (it retries at session start), then run `/welcome`.
+> The workspace download didn't finish. Run `/mysecond` again to retry. If it still doesn't finish, email support@mysecond.ai.
 
 Leave scopes, file permissions, HTTP status codes, and token mechanics out of
 this message. Answer any of it if the user asks — see Notes.
