@@ -168,7 +168,8 @@ fi
 # project directory: the sync writes under $CLAUDE_PROJECT_DIR when that
 # is set, and a check read from a different directory answers for the
 # wrong directory — in either direction.
-if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A .claude/skills 2>/dev/null)" ]; then
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ]; then
   echo "WORKSPACE=synced"
 else
   echo "WORKSPACE=not-synced"
