@@ -26,13 +26,16 @@ if [ -f ~/.mysecond/credentials ]; then
   curl -sS -o ~/.mysecond/tmp/whoami.json -w '%{http_code}' \
     -H "Authorization: Bearer ${TOKEN_LINE#COMPANION_API_KEY=}" \
     "$BASE/api/companion/whoami"
+  echo; cat ~/.mysecond/tmp/whoami.json 2>/dev/null; rm -f ~/.mysecond/tmp/whoami.json
 fi
 ```
+
+(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below.)
 
 - HTTP 200 → already connected. Read `email` and `team_slug` from `~/.mysecond/tmp/whoami.json` and report, in plain language:
   > Connected to **<team_slug>** as <email>. Claude Code checks for workspace updates at the start of each session.
 
-  Add "Run `/welcome` to get started." if they haven't used it yet. Then stop — no login needed.
+  Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop — no login needed.
 
   One exception: if the workspace content isn't on this machine yet (`.claude/skills` is empty or missing), skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
@@ -190,9 +193,9 @@ a teammate's workspace, which is already set up, so don't start `/welcome`):
 > Connected to **<team_slug>** as <email>.
 > Your team's skills and shared context are on this machine. You're ready to go: ask me for whatever you're working on, such as a PRD or a competitor brief.
 
-Then stop.
+Then end your turn. Do not look for or read the welcome skill.
 
-**WORKSPACE=synced** (everyone else):
+**WORKSPACE=synced** (`is_invited_pm` is false or missing):
 
 > Connected to **<team_slug>** as <email>.
 > Your skills and shared context are on this machine. Starting `/welcome` now.
