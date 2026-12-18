@@ -1,6 +1,6 @@
 # pm-os — the mySecond PM Operating System for Claude Code
 
-This is the public install shell for [mySecond](https://mysecond.ai). It contains **no product content**: installing it gives you the `/mysecond` login skill and five workspace-sync hooks. Your team's skills, agents, workflows, and shared context are delivered by the mySecond service **after** you connect with `/mysecond`, and they stay current from then on — Claude Code checks for updates at each session start, no plugin update required. Skills that `/mysecond` downloads into the project's `.claude/skills/` folder are picked up in the same session, so you can run `/welcome` right away.
+This is the public install shell for [mySecond](https://mysecond.ai). It contains **no product content**: installing it gives you the `/mysecond` login skill and five workspace-sync hooks. Your team's skills, agents, workflows, and shared context are delivered by the mySecond service **after** you connect with `/mysecond`, and they stay current from then on: Claude Code checks for workspace updates at each session start. When `/mysecond` finishes, it starts `/welcome` for you in the same session.
 
 Canonical source: `https://github.com/mysecond-ai/pm-os`, linked from `https://app.mysecond.ai`. If you found this repository anywhere else, verify it against that link before installing.
 

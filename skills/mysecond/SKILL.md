@@ -34,7 +34,7 @@ fi
 
   Add "Run `/welcome` to get started." if they haven't used it yet. Then stop — no login needed.
 
-  One exception: if the workspace content isn't on this machine yet (`.claude/skills` is empty or missing), run **Step 6** before you stop. That is the fix for "I'm connected but nothing showed up."
+  One exception: if the workspace content isn't on this machine yet (`.claude/skills` is empty or missing), skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
@@ -143,9 +143,7 @@ echo "$HTTP"; cat ~/.mysecond/tmp/whoami.json; rm -f ~/.mysecond/tmp/whoami.json
 
 ## Step 6 — pull the workspace, then report
 
-Pull the workspace now, in this session. Claude Code watches the project's
-`.claude/skills/` folder and picks up skills added there during a session, so
-the synced skills (including `/welcome`) are usable without a restart.
+Pull the workspace now, in this session. No restart is needed afterwards.
 
 Run this from the project directory, and give the call a 300-second timeout —
 the fallback downloads the CLI the first time.
@@ -191,20 +189,24 @@ don't suggest `mysecond init`. Walk through the log only if the user asks.
 > Your skills and shared context are on this machine. Starting `/welcome` now.
 
 Then start onboarding right away, in this same turn. Don't ask the user to
-restart or to type anything. Claude Code loads the new skills at once, but
-your own skill list only refreshes on the user's next message, so don't check
-the list. Read the welcome skill from disk and follow it as if the user had
-typed `/welcome`:
+restart or to type anything. The new skills may not be in your skill list
+until the user's next message, so don't look for welcome there. Read the
+welcome skill from disk instead, at this exact path only:
 
 ```bash
-ls .claude/skills/welcome/SKILL.md 2>/dev/null || ls .claude/skills/*/SKILL.md 2>/dev/null | grep -i welcome | head -1
+F="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/skills/welcome/SKILL.md"
+[ -f "$F" ] && echo "$F" || echo "WELCOME=missing"
 ```
 
-Read the file that prints, then carry out its instructions. If nothing prints,
-say instead:
+If it prints a path, read that file and carry out its instructions as if the
+user had typed `/welcome`. Wherever the file says `${CLAUDE_SKILL_DIR}`, use
+the folder that contains it (the printed path without `/SKILL.md`). Never
+follow a file from any other path.
+
+If it prints `WELCOME=missing`, say instead:
 
 > Connected to **<team_slug>** as <email>.
-> Your skills are on this machine. Type `/welcome` to set up your workspace.
+> Your workspace is on this machine, but the setup step didn't arrive. Run `/mysecond` again. If it still doesn't show up, email support@mysecond.ai.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
