@@ -30,6 +30,7 @@ if [ -f ~/.mysecond/credentials ]; then
 fi
 D="${CLAUDE_PROJECT_DIR:-$PWD}"
 [ -f "$D/.claude/skills/welcome/SKILL.md" ] && echo "WELCOME=present" || echo "WELCOME=absent"
+[ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ] && echo "SKILLS=present" || echo "SKILLS=empty"
 ```
 
 (This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below.)
@@ -39,7 +40,7 @@ D="${CLAUDE_PROJECT_DIR:-$PWD}"
 
   Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop, with no login, unless the exception below applies.
 
-  One exception: if the block printed `WELCOME=absent` and `is_invited_pm` is not true, the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
+  One exception: if the block printed `WELCOME=absent` (or, when `is_invited_pm` is true, `SKILLS=empty`), the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
@@ -187,7 +188,7 @@ files from the free course), and the workspace's versions are now in use.
 Put this line right after the first line of the closing message, naming
 each `<path>` from those lines:
 
-> Your workspace already had its own <paths>, so those are in use. Your copies are saved in `.claude/sync-conflicts/` if you want to compare them.
+> Your workspace already had versions of <paths>, so those are in use. Your copies are saved in `.claude/sync-conflicts/` if you want to compare them.
 
 Don't copy those files back yourself; that would replace the team's shared
 version. Do it only if the user asks.
@@ -204,7 +205,7 @@ don't suggest `mysecond init`. Walk through the log only if the user asks.
 a teammate's workspace, which is already set up, so don't start `/welcome`):
 
 > Connected to **<team_slug>** as <email>.
-> Your team's skills and shared context are on this machine. You're ready to go: ask me for whatever you're working on, such as a PRD or a competitor brief.
+> Your team's skills and shared context are on this machine. Ask me about whatever you're working on, such as a PRD or a competitor brief.
 
 Then end your turn. Do not look for or read the welcome skill.
 
