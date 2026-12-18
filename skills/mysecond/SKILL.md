@@ -32,7 +32,7 @@ fi
 
 (This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below.)
 
-- HTTP 200 → already connected. Read `email` and `team_slug` from `~/.mysecond/tmp/whoami.json` and report, in plain language:
+- HTTP 200 → already connected. Read `email` and `team_slug` from the whoami JSON printed above and report, in plain language:
   > Connected to **<team_slug>** as <email>. Claude Code checks for workspace updates at the start of each session.
 
   Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop — no login needed.
