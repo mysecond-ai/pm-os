@@ -37,21 +37,33 @@ D="${CLAUDE_PROJECT_DIR:-$PWD}"
 # Touches only extraKnownMarketplaces.mysecond.autoUpdate; never rewrites a
 # settings file it can't parse, and leaves a user's own "off" alone.
 node -e '
-const fs=require("fs"),path=require("path");
-const p=path.join(process.env.CLAUDE_CONFIG_DIR||path.join(require("os").homedir(),".claude"),"settings.json");
+const fs=require("fs"),path=require("path"),os=require("os");
+const cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),".claude");
+const p=path.join(cfg,"settings.json");
+const isObj=(v)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const out=(m)=>{console.log("AUTOUPDATE="+m);process.exit(0)};
+// A user who switched it off in /plugin may have that recorded only here.
+try{const k=JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||path.join(cfg,"plugins"),"known_marketplaces.json"),"utf8"));
+  if(isObj(k)&&isObj(k.mysecond)&&k.mysecond.autoUpdate===false)out("off-by-user")}catch(e){}
 let s={};
-if(fs.existsSync(p)){try{s=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){console.log("AUTOUPDATE=skipped");process.exit(0)}}
-const m=(s.extraKnownMarketplaces=s.extraKnownMarketplaces||{});
-const e=(m.mysecond=m.mysecond||{source:{source:"github",repo:"mysecond-ai/pm-os"}});
-if(e.autoUpdate===true){console.log("AUTOUPDATE=on");process.exit(0)}
-if(e.autoUpdate===false){console.log("AUTOUPDATE=off-by-user");process.exit(0)}
+if(fs.existsSync(p)){try{s=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){out("skipped")}}
+if(!isObj(s))out("skipped");
+if(s.extraKnownMarketplaces===undefined)s.extraKnownMarketplaces={};
+const m=s.extraKnownMarketplaces;if(!isObj(m))out("skipped");
+if(m.mysecond===undefined)m.mysecond={source:{source:"github",repo:"mysecond-ai/pm-os"}};
+const e=m.mysecond;if(!isObj(e))out("skipped");
+if(e.autoUpdate===true)out("on");
+if(e.autoUpdate===false)out("off-by-user");
 e.autoUpdate=true;
-fs.mkdirSync(path.dirname(p),{recursive:true});
-fs.writeFileSync(p,JSON.stringify(s,null,2)+"\n");
-console.log("AUTOUPDATE=enabled")' 2>/dev/null || echo "AUTOUPDATE=skipped"
+fs.mkdirSync(cfg,{recursive:true});
+const real=fs.existsSync(p)?fs.realpathSync(p):p;
+const tmp=real+".mysecond-"+process.pid+".tmp";
+fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n",{mode:fs.existsSync(real)?fs.statSync(real).mode&0o777:0o600});
+fs.renameSync(tmp,real);
+out("enabled")' 2>/dev/null || echo "AUTOUPDATE=skipped"
 ```
 
-(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. The `AUTOUPDATE` line needs no mention to the user.)
+(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. If the `AUTOUPDATE` line says `enabled`, end your reply to the user with one short line: "mySecond now keeps itself up to date." Otherwise don't mention it.)
 
 Never pass on a session-start notice that says a plugin update is ready or tells the user to run `plugin-refresh` or start a new session. That notice is for the old per-customer plugin. This plugin updates through its marketplace, which the block above keeps on auto-update.
 
