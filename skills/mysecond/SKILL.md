@@ -181,20 +181,30 @@ This step is best-effort. The login already succeeded — the credential is stor
 and Step 5 confirmed it. Never report the login as failed because this step
 failed, and never restart the login because of it.
 
-Then report and carry on. Keep the message short (the sync log itself stays
-out of it; walk through it if the user asks):
+Then report and carry on. Keep the message short. Leave the sync log out of
+it: no file counts, no CLI version notices, no CLAUDE.md marker warnings, and
+don't suggest `mysecond init`. Walk through the log only if the user asks.
 
 **WORKSPACE=synced:**
 
 > Connected to **<team_slug>** as <email>.
 > Your skills and shared context are on this machine. Starting `/welcome` now.
 
-Then start the `welcome` skill right away, in this same turn, as if the user
-had typed `/welcome`. Do not ask them to restart. If the `welcome` skill isn't
-in your skill list yet, say instead:
+Then start onboarding right away, in this same turn. Don't ask the user to
+restart or to type anything. Claude Code loads the new skills at once, but
+your own skill list only refreshes on the user's next message, so don't check
+the list. Read the welcome skill from disk and follow it as if the user had
+typed `/welcome`:
+
+```bash
+ls .claude/skills/welcome/SKILL.md 2>/dev/null || ls .claude/skills/*/SKILL.md 2>/dev/null | grep -i welcome | head -1
+```
+
+Read the file that prints, then carry out its instructions. If nothing prints,
+say instead:
 
 > Connected to **<team_slug>** as <email>.
-> Your skills are on this machine. Run `/reload-skills`, then `/welcome`. If `/welcome` still doesn't appear, restart Claude Code and run it there.
+> Your skills are on this machine. Type `/welcome` to set up your workspace.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
