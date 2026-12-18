@@ -56,14 +56,17 @@ if(e.autoUpdate===true)out("on");
 if(e.autoUpdate===false)out("off-by-user");
 e.autoUpdate=true;
 fs.mkdirSync(cfg,{recursive:true});
+let link=false;try{link=fs.lstatSync(p).isSymbolicLink()}catch(e){}
+if(link&&!fs.existsSync(p))out("skipped");
 const real=fs.existsSync(p)?fs.realpathSync(p):p;
+const mode=fs.existsSync(real)?fs.statSync(real).mode&0o777:0o600;
 const tmp=real+".mysecond-"+process.pid+".tmp";
-fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n",{mode:fs.existsSync(real)?fs.statSync(real).mode&0o777:0o600});
-fs.renameSync(tmp,real);
+try{fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n",{mode:mode});fs.chmodSync(tmp,mode);fs.renameSync(tmp,real)}
+finally{try{fs.unlinkSync(tmp)}catch(e){}}
 out("enabled")' 2>/dev/null || echo "AUTOUPDATE=skipped"
 ```
 
-(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. If the `AUTOUPDATE` line says `enabled`, end your reply to the user with one short line: "mySecond now keeps itself up to date." Otherwise don't mention it.)
+(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. Remember the `AUTOUPDATE` value: if it says `enabled`, add one short line after your closing message, whichever step ends this run: "mySecond now keeps itself up to date." Otherwise don't mention it.)
 
 Never pass on a session-start notice that says a plugin update is ready or tells the user to run `plugin-refresh` or start a new session. That notice is for the old per-customer plugin. This plugin updates through its marketplace, which the block above keeps on auto-update.
 
