@@ -39,7 +39,7 @@ D="${CLAUDE_PROJECT_DIR:-$PWD}"
 
   Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop, with no login, unless the exception below applies.
 
-  One exception: if the block printed `WELCOME=absent`, the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
+  One exception: if the block printed `WELCOME=absent` and `is_invited_pm` is not true, the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
@@ -179,17 +179,18 @@ if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ]; then
 else
   echo "WORKSPACE=not-synced"
 fi
-# Local files this pull replaced with the workspace's copy (backed up first).
-find "$D/.claude/sync-conflicts" -maxdepth 1 -name '*-local-*.md' -mmin -15 2>/dev/null | sed 's|.*/|KEPT_LOCAL=|'
 ```
 
-If it printed any `KEPT_LOCAL=` lines, the user already had files that the
-workspace also has (for example, context files from the free course), and
-the workspace's versions are now in use. Add this line to the closing
-message, with each name turned back into its file (`context_company.md-local-<time>.md`
-is `context/company.md`):
+If the sync output has lines like `Conflict in <path> — kept cloud version`,
+the user already had files that the workspace also has (for example, context
+files from the free course), and the workspace's versions are now in use.
+Put this line right after the first line of the closing message, naming
+each `<path>` from those lines:
 
-> Your workspace already had its own <files>, so those are in use. Your copies are saved in `.claude/sync-conflicts/`, and I can put them back if you'd like.
+> Your workspace already had its own <paths>, so those are in use. Your copies are saved in `.claude/sync-conflicts/` if you want to compare them.
+
+Don't copy those files back yourself; that would replace the team's shared
+version. Do it only if the user asks.
 
 This step is best-effort. The login already succeeded — the credential is stored
 and Step 5 confirmed it. Never report the login as failed because this step
@@ -230,7 +231,7 @@ follow a file from any other path.
 If it prints `WELCOME=missing`, say instead:
 
 > Connected to **<team_slug>** as <email>.
-> Your workspace is on this machine, but the setup step didn't arrive. Run `/mysecond` again. If it still doesn't show up, email support@mysecond.ai.
+> Your workspace is on this machine, but the setup step didn't arrive. Email support@mysecond.ai and we'll sort it out.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 
