@@ -179,7 +179,17 @@ if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ]; then
 else
   echo "WORKSPACE=not-synced"
 fi
+# Local files this pull replaced with the workspace's copy (backed up first).
+find "$D/.claude/sync-conflicts" -maxdepth 1 -name '*-local-*.md' -mmin -15 2>/dev/null | sed 's|.*/|KEPT_LOCAL=|'
 ```
+
+If it printed any `KEPT_LOCAL=` lines, the user already had files that the
+workspace also has (for example, context files from the free course), and
+the workspace's versions are now in use. Add this line to the closing
+message, with each name turned back into its file (`context_company.md-local-<time>.md`
+is `context/company.md`):
+
+> Your workspace already had its own <files>, so those are in use. Your copies are saved in `.claude/sync-conflicts/`, and I can put them back if you'd like.
 
 This step is best-effort. The login already succeeded — the credential is stored
 and Step 5 confirmed it. Never report the login as failed because this step
