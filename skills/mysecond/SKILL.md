@@ -184,7 +184,15 @@ Then report and carry on. Keep the message short. Leave the sync log out of
 it: no file counts, no CLI version notices, no CLAUDE.md marker warnings, and
 don't suggest `mysecond init`. Walk through the log only if the user asks.
 
-**WORKSPACE=synced:**
+**WORKSPACE=synced, and whoami showed `"is_invited_pm": true`** (they joined
+a teammate's workspace, which is already set up, so don't start `/welcome`):
+
+> Connected to **<team_slug>** as <email>.
+> Your team's skills and shared context are on this machine. You're ready to go: ask me for whatever you're working on, such as a PRD or a competitor brief.
+
+Then stop.
+
+**WORKSPACE=synced** (everyone else):
 
 > Connected to **<team_slug>** as <email>.
 > Your skills and shared context are on this machine. Starting `/welcome` now.
