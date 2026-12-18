@@ -28,6 +28,8 @@ if [ -f ~/.mysecond/credentials ]; then
     "$BASE/api/companion/whoami"
   echo; cat ~/.mysecond/tmp/whoami.json 2>/dev/null; rm -f ~/.mysecond/tmp/whoami.json
 fi
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+[ -f "$D/.claude/skills/welcome/SKILL.md" ] && echo "WELCOME=present" || echo "WELCOME=absent"
 ```
 
 (This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below.)
@@ -35,9 +37,9 @@ fi
 - HTTP 200 → already connected. Read `email` and `team_slug` from the whoami JSON printed above and report, in plain language:
   > Connected to **<team_slug>** as <email>. Claude Code checks for workspace updates at the start of each session.
 
-  Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop — no login needed.
+  Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop, with no login, unless the exception below applies.
 
-  One exception: if the workspace content isn't on this machine yet (`.claude/skills` is empty or missing), skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
+  One exception: if the block printed `WELCOME=absent`, the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
@@ -161,8 +163,8 @@ else
   PULL_OK=0
 fi
 # Synced means BOTH: this pull exited 0 AND `.claude/skills` is non-empty
-# (the same on-disk check Step 0 uses; every workspace pull lands skills
-# there). Neither alone is the claim we make: a repo can carry its own
+# (every workspace pull lands skills there; Step 0 checks for the welcome
+# skill itself, so a run that synced without welcome still retries). Neither alone is the claim we make: a repo can carry its own
 # committed .claude/skills, so non-empty without a clean pull would call
 # a failed download synced. Deliberately NOT a timestamp on
 # .claude/sync-state.json: `push` writes that file too, so a fresh mtime
