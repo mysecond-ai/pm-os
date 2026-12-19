@@ -16,6 +16,8 @@ another shell's syntax. PowerShell variable names ignore case (`$tok` and
 
 ## Step 0 — already connected?
 
+Always run this block first, including on a first-time setup with no credentials file. It checks any saved login, notes whether the workspace is already on this machine, and turns on auto-update for this plugin:
+
 ```powershell
 $BASE = if ($env:COMPANION_API_URL) { $env:COMPANION_API_URL } else { 'https://app.mysecond.ai' }
 $MS = Join-Path $HOME '.mysecond'

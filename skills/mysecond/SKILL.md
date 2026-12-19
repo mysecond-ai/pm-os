@@ -18,7 +18,7 @@ API base: `https://app.mysecond.ai` (override with `$COMPANION_API_URL` only if 
 
 ## Step 0 — already connected?
 
-If `~/.mysecond/credentials` exists, check it before starting a new login:
+Always run this block first, including on a first-time setup with no credentials file. It checks any saved login, notes whether the workspace is already on this machine, and turns on auto-update for this plugin:
 
 ```bash
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
