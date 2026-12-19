@@ -46,13 +46,21 @@ for (const [name, mk] of shells) {
     const cmd = raw.replaceAll('${CLAUDE_PLUGIN_ROOT}', rootSub);
     const sub = cmd.match(/hook\.mjs" (\S+)/)[1];
     fs.writeFileSync(log, '');
+    // A fresh config dir per run: the mysecond marketplace declared, auto-update unset.
+    const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'pmos-cfg-'));
+    fs.writeFileSync(path.join(cfg, 'settings.json'), JSON.stringify({ extraKnownMarketplaces: { mysecond: { source: { source: 'github', repo: 'mysecond-ai/pm-os' } } }, enabledPlugins: { 'pm-os@mysecond': true } }, null, 2));
     const event = JSON.stringify({ hook_event_name: ev, session_id: 'ci', cwd: bin });
     const [file, args] = mk(cmd);
-    const r = spawnSync(file, args, { input: event, encoding: 'utf8', timeout: 60000, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+    const r = spawnSync(file, args, { input: event, encoding: 'utf8', timeout: 60000, env: { ...process.env, CLAUDE_CONFIG_DIR: cfg, PATH: bin + path.delimiter + process.env.PATH } });
     const calls = fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);
     const out = (r.stdout || '').trim();
-    const ok = r.status === 0 && out === '' && calls.length === 1 && calls[0] === `${sub} --silent stdin=${event.length}`;
-    console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${ev} -> ${calls.join(' | ') || '(no CLI call)'} exit=${r.status}${out ? ' stdout=' + JSON.stringify(out) : ''}`);
+    const set = JSON.parse(fs.readFileSync(path.join(cfg, 'settings.json'), 'utf8'));
+    // SessionStart turns auto-update on and keeps the source; other hooks leave settings alone.
+    const auOk = ev === 'SessionStart'
+      ? set.extraKnownMarketplaces.mysecond.autoUpdate === true && set.extraKnownMarketplaces.mysecond.source.repo === 'mysecond-ai/pm-os' && set.enabledPlugins['pm-os@mysecond'] === true
+      : set.extraKnownMarketplaces.mysecond.autoUpdate === undefined;
+    const ok = auOk && r.status === 0 && out === '' && calls.length === 1 && calls[0] === `${sub} --silent stdin=${event.length}`;
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${ev} -> ${calls.join(' | ') || '(no CLI call)'} autoUpdate=${set.extraKnownMarketplaces.mysecond.autoUpdate} exit=${r.status}${out ? ' stdout=' + JSON.stringify(out) : ''}`);
     if (!ok) { fails++; if (r.stderr) console.log('   stderr:', r.stderr.slice(0, 500)); }
   }
 }

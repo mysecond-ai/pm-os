@@ -59,6 +59,8 @@ jobs:
           $clean = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Git\\' }) -join ';'
           "PATH=$clean" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "bash on PATH after hiding:"; Get-Command bash -ErrorAction SilentlyContinue | Format-List Source
+      - name: Auto-update rules (scripts/autoupdate.mjs)
+        run: node .github/scripts/autoupdate-test.mjs
       - name: Each hook command in each shell (sh, Git Bash, PowerShell 5.1 and 7)
         run: node .github/scripts/hook-shells.mjs
       - name: Hooks with this branch's plugin
