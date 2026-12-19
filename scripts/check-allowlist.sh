@@ -125,9 +125,13 @@ else
 fi
 
 # Rule 6: the no-Git (zip) marketplace mirrors the git one.
-if [ -f windows/marketplace.json ]; then
+if [ ! -f windows/marketplace.json ]; then
+  echo "ALLOWLIST VIOLATION (rule 6): windows/marketplace.json is missing — Windows PMs without Git install from it (the /connect paste links it)" >&2
+  fail=1
+else
   if ! diff <(jq -S '.name, (.plugins | map(del(.source)))' .claude-plugin/marketplace.json) \
             <(jq -S '.name, (.plugins | map(del(.source)))' windows/marketplace.json) >/dev/null \
+     || [ "$(jq -r '.plugins[0].source.source' windows/marketplace.json)" != "archive" ] \
      || [ "$(jq -r '.plugins[0].source.url' windows/marketplace.json)" != "https://github.com/mysecond-ai/pm-os/archive/refs/heads/main.zip" ]; then
     echo "ALLOWLIST VIOLATION (rule 6): windows/marketplace.json must match .claude-plugin/marketplace.json (name, plugin entries, version) and install pm-os from the main.zip archive" >&2
     fail=1
