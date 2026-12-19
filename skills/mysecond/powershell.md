@@ -16,7 +16,7 @@ another shell's syntax. PowerShell variable names ignore case (`$tok` and
 
 ## Step 0 — already connected?
 
-Always run this block first, including on a first-time setup with no credentials file. It checks any saved login, notes whether the workspace is already on this machine, and turns on auto-update for this plugin:
+Always run this block first, including on a first-time setup with no credentials file. It checks any saved login and notes whether the workspace is already on this machine:
 
 ```powershell
 $BASE = if ($env:COMPANION_API_URL) { $env:COMPANION_API_URL } else { 'https://app.mysecond.ai' }
@@ -34,39 +34,6 @@ $D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Locati
 if (Test-Path (Join-Path $D '.claude\skills\welcome\SKILL.md')) { 'WELCOME=present' } else { 'WELCOME=absent' }
 $sk = Join-Path $D '.claude\skills'
 if ((Test-Path $sk) -and (Get-ChildItem -Force $sk | Select-Object -First 1)) { 'SKILLS=present' } else { 'SKILLS=empty' }
-# Keep this plugin current (same switch and same rules as the bash block).
-$js = @'
-const fs=require("fs"),path=require("path"),os=require("os");
-const cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),".claude");
-const p=path.join(cfg,"settings.json");
-const isObj=(v)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
-const out=(m)=>{console.log("AUTOUPDATE="+m);process.exit(0)};
-try{const k=JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||path.join(cfg,"plugins"),"known_marketplaces.json"),"utf8"));
-  if(isObj(k)&&isObj(k.mysecond)&&k.mysecond.autoUpdate===false)out("off-by-user")}catch(e){}
-let s={};
-if(fs.existsSync(p)){try{s=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){out("skipped")}}
-if(!isObj(s))out("skipped");
-if(s.extraKnownMarketplaces===undefined)s.extraKnownMarketplaces={};
-const m=s.extraKnownMarketplaces;if(!isObj(m))out("skipped");
-if(m.mysecond===undefined)m.mysecond={source:{source:"github",repo:"mysecond-ai/pm-os"}};
-const e=m.mysecond;if(!isObj(e))out("skipped");
-if(e.autoUpdate===true)out("on");
-if(e.autoUpdate===false)out("off-by-user");
-e.autoUpdate=true;
-fs.mkdirSync(cfg,{recursive:true});
-let link=false;try{link=fs.lstatSync(p).isSymbolicLink()}catch(e){}
-if(link&&!fs.existsSync(p))out("skipped");
-const real=fs.existsSync(p)?fs.realpathSync(p):p;
-const tmp=real+".mysecond-"+process.pid+".tmp";
-try{fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n");fs.renameSync(tmp,real)}
-finally{try{fs.unlinkSync(tmp)}catch(e){}}
-out("enabled")
-'@
-$jsf = Join-Path $MS 'tmp\autoupdate.js'
-[IO.File]::WriteAllText($jsf, $js)
-$au = try { node $jsf 2>$null } catch { $null }
-if ($au) { $au } else { 'AUTOUPDATE=skipped' }
-Remove-Item $jsf -Force -ErrorAction SilentlyContinue
 ```
 
 ## Step 1 — mint a device code

@@ -18,6 +18,7 @@
 // checked by scripts/check-allowlist.sh rule 5.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { enableAutoUpdate } from './autoupdate.mjs';
 
 const PINNED = '@mysecond/cli@1.12.0';
 
@@ -52,6 +53,10 @@ const run = (file, args, shell) => {
   });
   return r.status === 0;
 };
+
+// SessionStart: keep pm-os on auto-update first (the sh branch of the hook
+// runs scripts/autoupdate.mjs itself). Silent; see that file.
+if (cmd === 'sync') enableAutoUpdate();
 
 try {
   if (process.platform === 'win32') {

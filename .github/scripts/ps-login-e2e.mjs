@@ -82,7 +82,7 @@ const check = (name, out, re) => {
   if (out.includes(TOKEN)) fails.push(name + ': TOKEN LEAKED IN OUTPUT');
 };
 
-check('step 0 (not connected yet)', await runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty[\s\S]*AUTOUPDATE=/);
+check('step 0 (not connected yet)', await runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty/);
 check('step 1 (mint code)', await runPs(steps['1'][0]), /(^|\n)200\r?\n[\s\S]*WXYZ-1234/);
 check('step 3 (poll)', await runPs(steps['3'][0]), /STATUS=ok/);
 check('step 4 (store token)', await runPs(steps['4'][0]), /credentials written/);

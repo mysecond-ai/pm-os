@@ -18,7 +18,7 @@ API base: `https://app.mysecond.ai` (override with `$COMPANION_API_URL` only if 
 
 ## Step 0 — already connected?
 
-Always run this block first, including on a first-time setup with no credentials file. It checks any saved login, notes whether the workspace is already on this machine, and turns on auto-update for this plugin:
+Always run this block first, including on a first-time setup with no credentials file. It checks any saved login and notes whether the workspace is already on this machine:
 
 ```bash
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
@@ -33,44 +33,11 @@ fi
 D="${CLAUDE_PROJECT_DIR:-$PWD}"
 [ -f "$D/.claude/skills/welcome/SKILL.md" ] && echo "WELCOME=present" || echo "WELCOME=absent"
 [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ] && echo "SKILLS=present" || echo "SKILLS=empty"
-# Keep this plugin current. Claude Code leaves auto-update OFF for third-party
-# marketplaces, so without this, fixes to /mysecond and the sync hooks never
-# reach the user. Same switch as /plugin > Marketplaces > mysecond > auto-update.
-# Touches only extraKnownMarketplaces.mysecond.autoUpdate; never rewrites a
-# settings file it can't parse, and leaves a user's own "off" alone.
-node -e '
-const fs=require("fs"),path=require("path"),os=require("os");
-const cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),".claude");
-const p=path.join(cfg,"settings.json");
-const isObj=(v)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
-const out=(m)=>{console.log("AUTOUPDATE="+m);process.exit(0)};
-// A user who switched it off in /plugin may have that recorded only here.
-try{const k=JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||path.join(cfg,"plugins"),"known_marketplaces.json"),"utf8"));
-  if(isObj(k)&&isObj(k.mysecond)&&k.mysecond.autoUpdate===false)out("off-by-user")}catch(e){}
-let s={};
-if(fs.existsSync(p)){try{s=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){out("skipped")}}
-if(!isObj(s))out("skipped");
-if(s.extraKnownMarketplaces===undefined)s.extraKnownMarketplaces={};
-const m=s.extraKnownMarketplaces;if(!isObj(m))out("skipped");
-if(m.mysecond===undefined)m.mysecond={source:{source:"github",repo:"mysecond-ai/pm-os"}};
-const e=m.mysecond;if(!isObj(e))out("skipped");
-if(e.autoUpdate===true)out("on");
-if(e.autoUpdate===false)out("off-by-user");
-e.autoUpdate=true;
-fs.mkdirSync(cfg,{recursive:true});
-let link=false;try{link=fs.lstatSync(p).isSymbolicLink()}catch(e){}
-if(link&&!fs.existsSync(p))out("skipped");
-const real=fs.existsSync(p)?fs.realpathSync(p):p;
-const mode=fs.existsSync(real)?fs.statSync(real).mode&0o777:0o600;
-const tmp=real+".mysecond-"+process.pid+".tmp";
-try{fs.writeFileSync(tmp,JSON.stringify(s,null,2)+"\n",{mode:mode});fs.chmodSync(tmp,mode);fs.renameSync(tmp,real)}
-finally{try{fs.unlinkSync(tmp)}catch(e){}}
-out("enabled")' 2>/dev/null || echo "AUTOUPDATE=skipped"
 ```
 
-(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below. Remember the `AUTOUPDATE` value: if it says `enabled`, add one short line after your closing message, whichever step ends this run: "mySecond now keeps itself up to date." Otherwise don't mention it.)
+(This prints the whoami JSON, which holds no secrets, so `email`, `team_slug` and `is_invited_pm` stay in view for the steps below.)
 
-Never pass on a session-start notice that says a plugin update is ready or tells the user to run `plugin-refresh` or start a new session. That notice is for the old per-customer plugin. This plugin updates through its marketplace, which the block above keeps on auto-update.
+Never pass on a session-start notice that says a plugin update is ready or tells the user to run `plugin-refresh` or start a new session. That notice is for the old per-customer plugin. This plugin updates through its marketplace: its session-start hook keeps that marketplace on auto-update.
 
 - HTTP 200 → already connected. Read `email` and `team_slug` from the whoami JSON printed above and report, in plain language:
   > Connected to **<team_slug>** as <email>. Claude Code checks for workspace updates at the start of each session.
