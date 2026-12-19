@@ -10,6 +10,8 @@ const cases = [
   ['user off in settings', mk({ extraKnownMarketplaces: { mysecond: { ...src, autoUpdate: false } } }), 'off-by-user'],
   ['user off in known', mk({ extraKnownMarketplaces: { mysecond: { ...src } } }, { mysecond: { autoUpdate: false } }), 'off-by-user'],
   ['not declared', mk({ extraKnownMarketplaces: {} }), 'not-declared'],
+  ['older install, only in known', mk({ theme: 'dark' }, { mysecond: { source: { source: 'github', repo: 'mysecond-ai/pm-os' }, installLocation: '/x' } }), 'enabled-known'],
+  ['older install, user off in known', mk({}, { mysecond: { source: { source: 'github', repo: 'mysecond-ai/pm-os' }, autoUpdate: false } }), 'off-by-user'],
   ['no settings', mk(null), 'no-settings'],
   ['unparsable', mk(null, null, '{ broken'), 'unreadable'],
 ];
@@ -17,8 +19,15 @@ let bad = 0;
 for (const [n, d, want] of cases) {
   const before = fs.existsSync(path.join(d,'settings.json')) ? fs.readFileSync(path.join(d,'settings.json'),'utf8') : null;
   if (n === 'declared, unset' && process.platform !== 'win32') fs.chmodSync(path.join(d,'settings.json'), 0o640);
-  const got = enableAutoUpdate({ CLAUDE_CONFIG_DIR: d });
+  const got0 = enableAutoUpdate({ CLAUDE_CONFIG_DIR: d });
+  const got = got0 === 'enabled' && want === 'enabled-known' ? 'enabled-known' : got0;
   const after = fs.existsSync(path.join(d,'settings.json')) ? fs.readFileSync(path.join(d,'settings.json'),'utf8') : null;
+  if (want === 'enabled-known') {
+    const j = JSON.parse(after);
+    const ok2 = got === want && j.theme === 'dark' && j.extraKnownMarketplaces.mysecond.autoUpdate === true && j.extraKnownMarketplaces.mysecond.source.repo === 'mysecond-ai/pm-os' && Object.keys(j.extraKnownMarketplaces.mysecond).length === 2;
+    console.log(`${ok2 ? 'PASS' : 'FAIL'} ${n}: ${got0} ${JSON.stringify(j.extraKnownMarketplaces)}`); if (!ok2) bad++;
+    continue;
+  }
   let ok = got === want && (want === 'enabled' ? JSON.parse(after).extraKnownMarketplaces.mysecond.autoUpdate === true && JSON.parse(after).other === 1 && JSON.parse(after).extraKnownMarketplaces.mysecond.source.url === 'https://x/m.json' && (process.platform === 'win32' || (fs.statSync(path.join(d,'settings.json')).mode & 0o777) === 0o640) : after === before);
   console.log(`${ok ? 'PASS' : 'FAIL'} ${n}: ${got}`); if (!ok) bad++;
   if (fs.readdirSync(d).some(f => f.includes('.tmp'))) { console.log('FAIL tmp left'); bad++; }
