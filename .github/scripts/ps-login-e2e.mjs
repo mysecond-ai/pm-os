@@ -76,22 +76,25 @@ const runPs = (script) => new Promise((resolve) => {
 
 const fails = [];
 const check = (name, out, re) => {
-  const ok = re.test(out);
+  const ok = re.test(out) && !/S="Error"|\+ CategoryInfo/.test(out);
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}\n    ${out.trim().replace(/\n/g, '\n    ')}`);
   if (!ok) fails.push(name);
   if (out.includes(TOKEN)) fails.push(name + ': TOKEN LEAKED IN OUTPUT');
 };
 
 check('step 0 (not connected yet)', await runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty[\s\S]*AUTOUPDATE=/);
-check('step 1 (mint code)', await runPs(steps['1'][0]), /^200[\s\S]*WXYZ-1234/);
+check('step 1 (mint code)', await runPs(steps['1'][0]), /(^|\n)200\r?\n[\s\S]*WXYZ-1234/);
 check('step 3 (poll)', await runPs(steps['3'][0]), /STATUS=ok/);
 check('step 4 (store token)', await runPs(steps['4'][0]), /credentials written/);
 const cred = fs.readFileSync(path.join(home, '.mysecond', 'credentials'));
 const credOk = cred.toString('utf8') === `COMPANION_API_KEY=${TOKEN}\n` && cred[0] !== 0xef;
 console.log(`${credOk ? 'PASS' : 'FAIL'} credentials file is exactly COMPANION_API_KEY=<token>\\n, UTF-8, no BOM`);
 if (!credOk) fails.push('credentials format');
-check('step 5 (whoami)', await runPs(steps['5'][0]), /^200[\s\S]*"team_slug":"acme"/);
-check('step 0 (connected)', await runPs(steps['0'][0]), /^200[\s\S]*acme/);
+const leftover = ['token.json', 'code.json'].filter((f) => fs.existsSync(path.join(home, '.mysecond', 'tmp', f)));
+console.log(`${leftover.length ? 'FAIL' : 'PASS'} step 4 removed the token response (left: ${leftover.join(', ') || 'none'})`);
+if (leftover.length) fails.push('token response left on disk');
+check('step 5 (whoami)', await runPs(steps['5'][0]), /(^|\n)200\r?\n[\s\S]*"team_slug":"acme"/);
+check('step 0 (connected)', await runPs(steps['0'][0]), /(^|\n)200\r?\n[\s\S]*acme/);
 check('step 6 (pull)', await runPs(steps['6'][0]), /WORKSPACE=synced/);
 check('step 6 (find welcome)', await runPs(steps['6'][1]), /welcome[\\/]SKILL\.md/);
 

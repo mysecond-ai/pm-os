@@ -11,7 +11,8 @@ These blocks work in Windows PowerShell 5.1 and PowerShell 7. They call
 Windows PowerShell 5.1 `curl` means `Invoke-WebRequest`. They call
 `npx.cmd` and `mysecond.cmd`, because the default execution policy blocks
 the `.ps1` versions. Copy each block as written; don't rewrite it in
-another shell's syntax.
+another shell's syntax. PowerShell variable names ignore case (`$tok` and
+`$TOK` are the same variable), so keep the names as written.
 
 ## Step 0 — already connected?
 
@@ -123,9 +124,9 @@ $MS = Join-Path $HOME '.mysecond'
 $T = Join-Path $MS 'tmp'
 $TOK = Join-Path $T 'token.json'
 $CRED = Join-Path $MS 'credentials'
-$tok = (Get-Content $TOK -Raw | ConvertFrom-Json).access_token
-if ($tok) { [IO.File]::WriteAllText($CRED, "COMPANION_API_KEY=$tok`n", (New-Object Text.UTF8Encoding $false)) }
-Remove-Variable tok
+$secret = (Get-Content $TOK -Raw | ConvertFrom-Json).access_token
+if ($secret) { [IO.File]::WriteAllText($CRED, "COMPANION_API_KEY=$secret`n", (New-Object Text.UTF8Encoding $false)) }
+Remove-Variable secret
 Remove-Item $TOK, (Join-Path $T 'code.json') -Force -ErrorAction SilentlyContinue
 if ((Test-Path $CRED) -and (Get-Item $CRED).Length -gt 0) { 'credentials written' } else { 'WRITE FAILED' }
 ```
