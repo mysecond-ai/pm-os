@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Runs one mySecond CLI command for a plugin hook, on every OS.
+// Runs one mySecond CLI command for a plugin hook. Used by the PowerShell
+// branch of the hook commands in plugin.json.
 //
-// Why this file exists: the hooks used to be `bash -lc '...'` strings. On
-// Windows without Git for Windows (the usual PM laptop), Claude Code runs
-// hook strings in PowerShell, where `bash` doesn't exist, so sync, push and
-// artifact upload silently never ran. plugin.json now starts this script in
-// exec form (`node` + args), which needs no shell at all.
+// Why: Claude Code on Windows runs hook command strings in PowerShell when
+// Git for Windows isn't installed (the usual PM laptop). The hooks were
+// `bash -lc '...'` only, so sync, push and artifact upload never ran there.
+// Each hook command is now one string that is valid in sh and in PowerShell:
+// sh (macOS, Linux, Git Bash) runs the exact old `bash -lc` line and exits;
+// PowerShell skips that part as a block comment and runs this script.
 //
-//   macOS / Linux: runs the exact command string the hooks always ran, in
-//                  `bash -lc`, so behavior there is unchanged.
-//   Windows:       runs `mysecond <cmd> --silent` (the npm .cmd shim needs a
-//                  shell), then the pinned npx fallback for sync and push.
+//   Windows: runs `mysecond <cmd> --silent` (the npm .cmd shim needs a
+//            shell), then the pinned npx fallback for sync and push.
+//   Elsewhere (not used by plugin.json today): the same `bash -lc` line.
 //
 // Always exits 0: a hook must never block or break the user's session.
 // The pinned version below is rewritten by scripts/set-cli-pin.sh and

@@ -109,10 +109,10 @@ if [ -f .cli-pin ]; then
       fi
     done < <(grep -ho '@mysecond/cli@[0-9A-Za-z][0-9A-Za-z.-]*' "$f" 2>/dev/null | sort -u)
   done < <(git ls-files)
-  # The hooks run scripts/hook.mjs (exec form, works on Windows without
-  # Git Bash); the pinned npx fallback lives there.
-  if ! grep -q "@mysecond/cli@$PIN" scripts/hook.mjs; then
-    echo "ALLOWLIST VIOLATION (rule 5): scripts/hook.mjs has no @mysecond/cli@$PIN fallback — hooks must pin the CLI" >&2
+  # The hooks' sh branch pins the fallback in plugin.json; the PowerShell
+  # branch (Windows without Git Bash) runs scripts/hook.mjs, which pins it too.
+  if ! grep -q "@mysecond/cli@$PIN" .claude-plugin/plugin.json || ! grep -q "@mysecond/cli@$PIN" scripts/hook.mjs; then
+    echo "ALLOWLIST VIOLATION (rule 5): plugin.json or scripts/hook.mjs has no @mysecond/cli@$PIN fallback — hooks must pin the CLI" >&2
     fail=1
   fi
 else

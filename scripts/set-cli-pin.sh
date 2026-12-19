@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-command CLI pin bump: updates .cli-pin (the single source) and rewrites
-# every @mysecond/cli@<version> reference (hook runner, README, /mysecond) to
+# every @mysecond/cli@<version> reference (plugin.json hooks, hook runner, README, /mysecond) to
 # match. check-allowlist.sh rule 5 fails CI if they ever drift.
 #
 #   scripts/set-cli-pin.sh 1.12.1
@@ -22,7 +22,7 @@ esac
 printf '%s\n' "$NEW" > .cli-pin
 export NEW
 perl -pi -e 's#\@mysecond/cli\@[0-9][0-9A-Za-z.-]*#\@mysecond/cli\@$ENV{NEW}#g' \
-  scripts/hook.mjs README.md skills/mysecond/*.md
+  .claude-plugin/plugin.json scripts/hook.mjs README.md skills/mysecond/*.md
 
 bash scripts/check-allowlist.sh
-echo "CLI pin set to $NEW (hook runner + README + /mysecond + .cli-pin in sync)."
+echo "CLI pin set to $NEW (hooks + runner + README + /mysecond + .cli-pin in sync)."
