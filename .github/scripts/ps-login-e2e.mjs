@@ -5,7 +5,7 @@
 // appears in any output.
 //
 //   node .github/scripts/ps-login-e2e.mjs <powershell exe: pwsh|powershell>
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -58,15 +58,21 @@ const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'pmos-ps-proj-'));
 const home = os.homedir();
 fs.rmSync(path.join(home, '.mysecond'), { recursive: true, force: true });
 
-// Same way Claude Code's PowerShell tool hands over a command: one encoded string.
-const runPs = (script) => {
-  const r = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
-    encoding: 'utf8', cwd: proj, timeout: 120000, input: '', // closed stdin, or PowerShell waits on it
+// Same way Claude Code's PowerShell tool hands over a command: one encoded
+// string. Async on purpose: spawnSync would block this process's event loop,
+// so the stand-in server above could never answer PowerShell's requests.
+const runPs = (script) => new Promise((resolve) => {
+  const child = spawn(shell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
+    cwd: proj, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, COMPANION_API_URL: BASE, CLAUDE_PROJECT_DIR: proj, PATH: bin + path.delimiter + process.env.PATH },
   });
-  if (r.error) return 'SPAWN ERROR: ' + r.error.message + '\n' + (r.stdout || '');
-  return (r.stdout || '') + (r.stderr || '');
-};
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (out += d));
+  const t = setTimeout(() => { child.kill(); out += '\nTIMED OUT'; }, 120000);
+  child.on('close', () => { clearTimeout(t); resolve(out); });
+  child.on('error', (e) => { clearTimeout(t); resolve('SPAWN ERROR: ' + e.message); });
+});
 
 const fails = [];
 const check = (name, out, re) => {
@@ -76,18 +82,18 @@ const check = (name, out, re) => {
   if (out.includes(TOKEN)) fails.push(name + ': TOKEN LEAKED IN OUTPUT');
 };
 
-check('step 0 (not connected yet)', runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty[\s\S]*AUTOUPDATE=/);
-check('step 1 (mint code)', runPs(steps['1'][0]), /^200[\s\S]*WXYZ-1234/);
-check('step 3 (poll)', runPs(steps['3'][0]), /STATUS=ok/);
-check('step 4 (store token)', runPs(steps['4'][0]), /credentials written/);
+check('step 0 (not connected yet)', await runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty[\s\S]*AUTOUPDATE=/);
+check('step 1 (mint code)', await runPs(steps['1'][0]), /^200[\s\S]*WXYZ-1234/);
+check('step 3 (poll)', await runPs(steps['3'][0]), /STATUS=ok/);
+check('step 4 (store token)', await runPs(steps['4'][0]), /credentials written/);
 const cred = fs.readFileSync(path.join(home, '.mysecond', 'credentials'));
 const credOk = cred.toString('utf8') === `COMPANION_API_KEY=${TOKEN}\n` && cred[0] !== 0xef;
 console.log(`${credOk ? 'PASS' : 'FAIL'} credentials file is exactly COMPANION_API_KEY=<token>\\n, UTF-8, no BOM`);
 if (!credOk) fails.push('credentials format');
-check('step 5 (whoami)', runPs(steps['5'][0]), /^200[\s\S]*"team_slug":"acme"/);
-check('step 0 (connected)', runPs(steps['0'][0]), /^200[\s\S]*acme/);
-check('step 6 (pull)', runPs(steps['6'][0]), /WORKSPACE=synced/);
-check('step 6 (find welcome)', runPs(steps['6'][1]), /welcome[\\/]SKILL\.md/);
+check('step 5 (whoami)', await runPs(steps['5'][0]), /^200[\s\S]*"team_slug":"acme"/);
+check('step 0 (connected)', await runPs(steps['0'][0]), /^200[\s\S]*acme/);
+check('step 6 (pull)', await runPs(steps['6'][0]), /WORKSPACE=synced/);
+check('step 6 (find welcome)', await runPs(steps['6'][1]), /welcome[\\/]SKILL\.md/);
 
 server.close();
 console.log(fails.length ? `\nFAILED: ${fails.join('; ')}` : `\nALL POWERSHELL LOGIN STEPS PASSED (${shell})`);
