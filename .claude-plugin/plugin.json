@@ -7,7 +7,11 @@
     "url": "https://mysecond.ai"
   },
   "homepage": "https://mysecond.ai",
-  "keywords": ["product-management", "pm-os", "mysecond"],
+  "keywords": [
+    "product-management",
+    "pm-os",
+    "mysecond"
+  ],
   "hooks": {
     "SessionStart": [
       {
@@ -15,7 +19,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond sync --silent 2>/dev/null || npx -y @mysecond/cli@1.12.0 sync --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "sync"
+            ],
             "timeout": 90
           }
         ]
@@ -27,7 +35,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond artifact-sync --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "artifact-sync"
+            ],
             "timeout": 10
           }
         ]
@@ -37,7 +49,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond emit-event --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "emit-event"
+            ],
             "timeout": 10
           }
         ]
@@ -49,7 +65,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond emit-event --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "emit-event"
+            ],
             "timeout": 10
           }
         ]
@@ -61,7 +81,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.12.0 push --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "push"
+            ],
             "timeout": 90
           }
         ]
@@ -73,7 +97,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.12.0 push --silent 2>/dev/null || true'",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "push"
+            ],
             "timeout": 90
           }
         ]

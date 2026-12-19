@@ -1,0 +1,77 @@
+name: Windows coverage
+
+# Proves the plugin works for Windows PMs without anyone owning a Windows PC.
+#
+# hooks:  a real Claude Code session (API answered by a local stand-in, so no
+#         key is needed) on Windows with and without Git for Windows, plus
+#         macOS and Linux as the no-regression check. It also runs the same
+#         session against main's plugin and prints the result, for comparison.
+# login:  the PowerShell steps of /mysecond (skills/mysecond/powershell.md),
+#         run as written in Windows PowerShell 5.1 and PowerShell 7 against a
+#         local stand-in for the device-login endpoints.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hooks:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, shell: powershell-only }
+          - { os: windows-latest, shell: git-bash }
+          - { os: macos-latest, shell: default }
+          - { os: ubuntu-latest, shell: default }
+    name: hooks (${{ matrix.os }}, ${{ matrix.shell }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@latest && claude --version
+      - name: Check out main's plugin for comparison
+        shell: bash
+        run: git worktree add "$RUNNER_TEMP/pm-os-main" origin/main
+      - name: Hide Git for Windows (the usual PM laptop has none)
+        if: matrix.shell == 'powershell-only'
+        shell: pwsh
+        run: |
+          # Claude Code finds Git Bash through git on PATH and the standard
+          # install folder. Move the folder and drop it from PATH, so every
+          # later step (and Claude Code) sees a machine without Git.
+          Rename-Item 'C:\Program Files\Git' 'Git-hidden'
+          $clean = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Git\\' }) -join ';'
+          "PATH=$clean" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "bash on PATH after hiding:"; Get-Command bash -ErrorAction SilentlyContinue | Format-List Source
+      - name: Hooks with this branch's plugin
+        run: node .github/scripts/hook-e2e.mjs . --expect-pass
+      - name: Hooks with main's plugin (for comparison, never fails the job)
+        if: always()
+        run: node .github/scripts/hook-e2e.mjs ${{ runner.temp }}/pm-os-main --report-only
+
+  login:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    name: /mysecond login steps (${{ matrix.shell }})
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/ps-login-e2e.mjs ${{ matrix.shell }}
