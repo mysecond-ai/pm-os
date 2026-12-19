@@ -18,7 +18,9 @@ const pluginDir = path.resolve(process.argv[2] || '.');
 const mode = process.argv[3] || '--expect-pass';
 const win = process.platform === 'win32';
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pmos-e2e-'));
+// Long path form: Windows temp is often an 8.3 short name (RUNNER~1), which
+// Claude Code treats as outside the project folder.
+const work = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pmos-e2e-')));
 const bin = path.join(work, 'bin');
 const cfg = path.join(work, 'cfg');
 const proj = path.join(work, 'proj');
@@ -30,7 +32,7 @@ fs.writeFileSync(log, '');
 fs.writeFileSync(path.join(bin, 'fake-mysecond.cjs'), `
 const fs = require('fs');
 let input = ''; try { input = fs.readFileSync(0, 'utf8'); } catch {}
-fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + ' stdin=' + input.length + '\\n');
+fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + ' stdin=' + input.length + ' execpath=' + (process.env.CLAUDE_CODE_EXECPATH ? 'set' : 'unset') + '\\n');
 `);
 // npm on Windows installs both a .cmd shim and an extensionless sh shim
 // (for Git Bash), so a fair test has both.
@@ -69,7 +71,7 @@ const calls = fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);
 console.log('hook calls:\n  ' + (calls.join('\n  ') || '(none)'));
 
 const need = ['sync', 'emit-event', 'artifact-sync', 'push'];
-const missing = need.filter((c) => !calls.some((l) => l.startsWith(c + ' --silent') && !/stdin=0$/.test(l)));
+const missing = need.filter((c) => !calls.some((l) => l.startsWith(c + ' --silent') && !/stdin=0 /.test(l)));
 if (missing.length) console.log('MISSING:', missing.join(', '));
 else console.log('ALL HOOKS RAN');
 if (mode === '--expect-pass' && (missing.length || !fs.existsSync(note))) process.exit(1);
