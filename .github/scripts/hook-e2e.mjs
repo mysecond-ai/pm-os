@@ -32,11 +32,11 @@ const fs = require('fs');
 let input = ''; try { input = fs.readFileSync(0, 'utf8'); } catch {}
 fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + ' stdin=' + input.length + '\\n');
 `);
-if (win) {
-  fs.writeFileSync(path.join(bin, 'mysecond.cmd'), '@node "%~dp0fake-mysecond.cjs" %*\r\n');
-} else {
-  fs.writeFileSync(path.join(bin, 'mysecond'), `#!/bin/sh\nexec node "${path.join(bin, 'fake-mysecond.cjs')}" "$@"\n`, { mode: 0o755 });
-}
+// npm on Windows installs both a .cmd shim and an extensionless sh shim
+// (for Git Bash), so a fair test has both.
+const shShim = `#!/bin/sh\nexec node "$(dirname "$0")/fake-mysecond.cjs" "$@"\n`;
+fs.writeFileSync(path.join(bin, 'mysecond'), shShim, { mode: 0o755 });
+if (win) fs.writeFileSync(path.join(bin, 'mysecond.cmd'), '@node "%~dp0fake-mysecond.cjs" %*\r\n');
 
 const claude = 'claude'; // shell: true on Windows resolves claude.cmd or claude.exe
 const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg };
@@ -62,7 +62,7 @@ const run = spawnSync(claude, ['-p', 'write a note', '--allowedTools', 'Write'],
 mock.kill();
 await new Promise((r) => mock.once('close', r));
 console.log('claude exit:', run.status, (run.stdout || '').trim().slice(-200));
-if (run.status !== 0) console.log(run.stderr);
+if (run.status !== 0 || !fs.existsSync(note)) console.log('stderr:', run.stderr, '\nmock log:\n' + mockLog);
 console.log('mock saw:', mockLog.split('\n').filter((l) => l.includes('POST')).length, 'model requests');
 console.log('note.md written:', fs.existsSync(note));
 const calls = fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);

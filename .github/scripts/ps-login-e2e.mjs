@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const shell = process.argv[2] || 'pwsh';
-const md = fs.readFileSync(path.join(root, 'skills/mysecond/powershell.md'), 'utf8');
+const md = fs.readFileSync(path.join(root, 'skills/mysecond/powershell.md'), 'utf8').replace(/\r\n/g, '\n');
 
 // "## Step N" heading -> its powershell blocks, in order.
 const steps = {};
