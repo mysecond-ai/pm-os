@@ -26,6 +26,10 @@
 #          string.
 #      (The former tests/fixtures/** exemption left with the eval suite —
 #      now in github.com/mysecond-ai/pm-os-evals; no tests/ dir ships here.)
+#   6. windows/marketplace.json (the no-Git install source: pm-os as a zip
+#      of main) must list the same plugin entry as .claude-plugin/
+#      marketplace.json, version included, with only the source swapped.
+#      Otherwise Windows PMs drift from everyone else, or never update.
 #
 # Runs on tracked files (git ls-files) so it checks exactly what ships.
 
@@ -109,13 +113,29 @@ if [ -f .cli-pin ]; then
       fi
     done < <(grep -ho '@mysecond/cli@[0-9A-Za-z][0-9A-Za-z.-]*' "$f" 2>/dev/null | sort -u)
   done < <(git ls-files)
-  if ! grep -q "@mysecond/cli@$PIN" .claude-plugin/plugin.json; then
-    echo "ALLOWLIST VIOLATION (rule 5): plugin.json has no @mysecond/cli@$PIN fallback — hooks must pin the CLI" >&2
+  # The hooks' sh branch pins the fallback in plugin.json; the PowerShell
+  # branch (Windows without Git Bash) runs scripts/hook.mjs, which pins it too.
+  if ! grep -q "@mysecond/cli@$PIN" .claude-plugin/plugin.json || ! grep -q "@mysecond/cli@$PIN" scripts/hook.mjs; then
+    echo "ALLOWLIST VIOLATION (rule 5): plugin.json or scripts/hook.mjs has no @mysecond/cli@$PIN fallback — hooks must pin the CLI" >&2
     fail=1
   fi
 else
   echo "ALLOWLIST VIOLATION (rule 5): .cli-pin missing — the CLI fallback version must have a single source" >&2
   fail=1
+fi
+
+# Rule 6: the no-Git (zip) marketplace mirrors the git one.
+if [ ! -f windows/marketplace.json ]; then
+  echo "ALLOWLIST VIOLATION (rule 6): windows/marketplace.json is missing — Windows PMs without Git install from it (the /connect paste links it)" >&2
+  fail=1
+else
+  if ! diff <(jq -S '.name, (.plugins | map(del(.source)))' .claude-plugin/marketplace.json) \
+            <(jq -S '.name, (.plugins | map(del(.source)))' windows/marketplace.json) >/dev/null \
+     || [ "$(jq -r '.plugins[0].source.source' windows/marketplace.json)" != "archive" ] \
+     || [ "$(jq -r '.plugins[0].source.url' windows/marketplace.json)" != "https://github.com/mysecond-ai/pm-os/archive/refs/heads/main.zip" ]; then
+    echo "ALLOWLIST VIOLATION (rule 6): windows/marketplace.json must match .claude-plugin/marketplace.json (name, plugin entries, version) and install pm-os from the main.zip archive" >&2
+    fail=1
+  fi
 fi
 
 if [ "$fail" -ne 0 ]; then
