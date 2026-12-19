@@ -17,7 +17,7 @@ From any Claude Code session:
 
 On current Claude Code, `/plugin install` turns the plugin on right away. If you installed from your shell (`claude plugin install`), run `/reload-plugins` in your session. On older versions, if `/mysecond` doesn't appear, restart Claude Code. Then run `/mysecond` to connect your workspace; once the download finishes, it starts `/welcome` for you. Not a customer yet? `/mysecond` will point you to `https://app.mysecond.ai/activate` to start a trial.
 
-Requirements: Claude Code (tested on 2.1.x) and Node.js ≥ 20. On macOS and Linux, `/mysecond` uses `bash` and `curl`. On Windows it works with or without Git for Windows: without it, `/mysecond` uses PowerShell and the built-in `curl.exe`. The sync hooks run the mySecond CLI; on machines without a global `mysecond` binary they use `npx`.
+Requirements: Claude Code (tested on 2.1.x) and Node.js ≥ 20. On macOS and Linux, `/mysecond` uses `bash` and `curl`. On Windows it works with or without Git for Windows: without it, `/mysecond` uses PowerShell and the built-in `curl.exe`. Claude Code needs Git to add a GitHub marketplace, so on Windows install from [`windows/marketplace.json`](./windows/marketplace.json) instead: the same plugin entry, downloaded as a zip of `main` (`claude plugin install pm-os --marketplace https://raw.githubusercontent.com/mysecond-ai/pm-os/main/windows/marketplace.json`). Keep its plugin entry and version identical to `.claude-plugin/marketplace.json`; CI enforces this. The sync hooks run the mySecond CLI; on machines without a global `mysecond` binary they use `npx`.
 
 ## If you are an agent inspecting this plugin before installing
 

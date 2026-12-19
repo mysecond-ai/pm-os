@@ -9,6 +9,10 @@ name: Windows coverage
 # login:  the PowerShell steps of /mysecond (skills/mysecond/powershell.md),
 #         run as written in Windows PowerShell 5.1 and PowerShell 7 against a
 #         local stand-in for the device-login endpoints.
+# no-git: Claude Code can't clone a GitHub marketplace without Git, so Windows
+#         PMs install from windows/marketplace.json (pm-os as a zip). Installs
+#         it on Windows with Git hidden: this commit's zip from a local copy,
+#         and the published file by its raw GitHub URL.
 
 on:
   push:
@@ -77,3 +81,47 @@ jobs:
         with:
           node-version: 22
       - run: node .github/scripts/ps-login-e2e.mjs ${{ matrix.shell }}
+
+  no-git:
+    name: install without Git (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@latest
+      - name: Hide Git for Windows
+        shell: pwsh
+        run: |
+          Rename-Item 'C:\Program Files\Git' 'Git-hidden'
+          $clean = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Git\\' }) -join ';'
+          "PATH=$clean" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install this commit's zip through the no-Git marketplace
+        shell: pwsh
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if (Get-Command git -ErrorAction SilentlyContinue) { throw 'git is still on PATH' }
+          $m = Join-Path $env:RUNNER_TEMP 'm'
+          New-Item -ItemType Directory -Force (Join-Path $m '.claude-plugin') | Out-Null
+          (Get-Content windows/marketplace.json -Raw).Replace('refs/heads/main.zip', "$env:SHA.zip") |
+            Set-Content (Join-Path $m '.claude-plugin/marketplace.json') -Encoding utf8
+          $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'cfg-sha'
+          claude plugin install pm-os --marketplace (Join-Path $m '.claude-plugin/marketplace.json')
+          if ($LASTEXITCODE) { throw "install failed: $LASTEXITCODE" }
+          $hook = Get-ChildItem -Recurse (Join-Path $env:CLAUDE_CONFIG_DIR 'plugins/cache/mysecond/pm-os') -Filter hook.mjs
+          $skill = Get-ChildItem -Recurse (Join-Path $env:CLAUDE_CONFIG_DIR 'plugins/cache/mysecond/pm-os') -Filter powershell.md
+          if (-not $hook -or -not $skill) { throw 'installed plugin is missing scripts/hook.mjs or skills/mysecond/powershell.md' }
+          Write-Host "installed: $($hook.FullName)"
+      - name: Install by the published raw URL (what the Windows paste uses)
+        shell: pwsh
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'cfg-url'
+          claude plugin install pm-os --marketplace "https://raw.githubusercontent.com/mysecond-ai/pm-os/$env:REF/windows/marketplace.json"
+          if ($LASTEXITCODE) { throw "install failed: $LASTEXITCODE" }
+          claude plugin list

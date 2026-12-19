@@ -26,6 +26,10 @@
 #          string.
 #      (The former tests/fixtures/** exemption left with the eval suite —
 #      now in github.com/mysecond-ai/pm-os-evals; no tests/ dir ships here.)
+#   6. windows/marketplace.json (the no-Git install source: pm-os as a zip
+#      of main) must list the same plugin entry as .claude-plugin/
+#      marketplace.json, version included, with only the source swapped.
+#      Otherwise Windows PMs drift from everyone else, or never update.
 #
 # Runs on tracked files (git ls-files) so it checks exactly what ships.
 
@@ -118,6 +122,16 @@ if [ -f .cli-pin ]; then
 else
   echo "ALLOWLIST VIOLATION (rule 5): .cli-pin missing — the CLI fallback version must have a single source" >&2
   fail=1
+fi
+
+# Rule 6: the no-Git (zip) marketplace mirrors the git one.
+if [ -f windows/marketplace.json ]; then
+  if ! diff <(jq -S '.name, (.plugins | map(del(.source)))' .claude-plugin/marketplace.json) \
+            <(jq -S '.name, (.plugins | map(del(.source)))' windows/marketplace.json) >/dev/null \
+     || [ "$(jq -r '.plugins[0].source.url' windows/marketplace.json)" != "https://github.com/mysecond-ai/pm-os/archive/refs/heads/main.zip" ]; then
+    echo "ALLOWLIST VIOLATION (rule 6): windows/marketplace.json must match .claude-plugin/marketplace.json (name, plugin entries, version) and install pm-os from the main.zip archive" >&2
+    fail=1
+  fi
 fi
 
 if [ "$fail" -ne 0 ]; then
