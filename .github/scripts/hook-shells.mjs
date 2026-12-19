@@ -10,7 +10,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// Run from a copy whose path has a space and an ampersand, like
+// C:\Users\Jane Doe\ or R&D profile folders.
+const root = path.join(fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pmos root-'))), 'Jane Doe & R&D', 'pm-os');
+fs.mkdirSync(path.dirname(root), { recursive: true });
+fs.cpSync(repo, root, { recursive: true, filter: (src) => !src.includes(`${path.sep}.git${path.sep}`) && !src.endsWith(`${path.sep}.git`) });
 const win = process.platform === 'win32';
 const plugin = JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin/plugin.json'), 'utf8'));
 
