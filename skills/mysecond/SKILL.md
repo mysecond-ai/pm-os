@@ -7,6 +7,8 @@ description: Connect this machine to your mySecond team workspace (device login)
 
 You (Claude) run this flow with bash + curl. No other tools or runtimes are required.
 
+**On Windows without Bash:** if your shell tool is PowerShell (there is no Bash tool), read `powershell.md` in this folder and run its PowerShell block for each step instead of the bash block here. Everything else in this file still applies.
+
 **Security rules — absolute:**
 - NEVER print, echo, log, or quote the `access_token` (or any part of it) in the terminal or in chat. It moves from the HTTP response file straight into the credentials file and nowhere else.
 - NEVER put the user's code or token into a URL.
@@ -16,7 +18,7 @@ API base: `https://app.mysecond.ai` (override with `$COMPANION_API_URL` only if 
 
 ## Step 0 — already connected?
 
-If `~/.mysecond/credentials` exists, check it before starting a new login:
+Always run this block first, including on a first-time setup with no credentials file. It checks any saved login, notes whether the workspace is already on this machine, and turns on auto-update for this plugin:
 
 ```bash
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"

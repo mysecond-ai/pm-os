@@ -1,0 +1,34 @@
+{
+  "name": "mysecond",
+  "owner": {
+    "name": "mySecond",
+    "url": "https://mysecond.ai"
+  },
+  "metadata": {
+    "description": "The mySecond plugin marketplace, for machines without Git (Windows). Same pm-os plugin, downloaded as a zip from GitHub instead of cloned.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "pm-os",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/mysecond-ai/pm-os/archive/refs/heads/main.zip"
+      },
+      "version": "0.2.1",
+      "description": "PM Operating System for Claude Code by mySecond. Installs workspace-sync hooks and the /mysecond login skill; your team's skills and shared context sync from app.mysecond.ai after you connect.",
+      "author": {
+        "name": "mySecond",
+        "url": "https://mysecond.ai"
+      },
+      "homepage": "https://mysecond.ai",
+      "license": "SEE LICENSE IN LICENSE",
+      "keywords": [
+        "product-management",
+        "pm-os",
+        "mysecond"
+      ],
+      "category": "productivity"
+    }
+  ]
+}
