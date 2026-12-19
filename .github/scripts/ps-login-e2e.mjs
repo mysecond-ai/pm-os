@@ -61,9 +61,10 @@ fs.rmSync(path.join(home, '.mysecond'), { recursive: true, force: true });
 // Same way Claude Code's PowerShell tool hands over a command: one encoded string.
 const runPs = (script) => {
   const r = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
-    encoding: 'utf8', cwd: proj, timeout: 120000,
+    encoding: 'utf8', cwd: proj, timeout: 120000, input: '', // closed stdin, or PowerShell waits on it
     env: { ...process.env, COMPANION_API_URL: BASE, CLAUDE_PROJECT_DIR: proj, PATH: bin + path.delimiter + process.env.PATH },
   });
+  if (r.error) return 'SPAWN ERROR: ' + r.error.message + '\n' + (r.stdout || '');
   return (r.stdout || '') + (r.stderr || '');
 };
 
