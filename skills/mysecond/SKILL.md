@@ -258,7 +258,7 @@ fi
 
 If it prints `NO_RECORD`, skip straight to the message below.
 
-(PowerShell: use the Step 6 block at the end of `powershell.md`.)
+(PowerShell: use the "Retry" block at the end of `powershell.md`.)
 
 Do this once. If the check still prints `WELCOME=missing`, say instead:
 

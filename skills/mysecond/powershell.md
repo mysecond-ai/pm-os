@@ -144,7 +144,7 @@ Everything else in Step 6 (the conflict line, the closing messages, reading
 and following the welcome skill) is exactly as `SKILL.md` says. If the
 welcome skill's own commands are bash, run their PowerShell equivalents.
 
-## Step 6 — if /welcome didn't arrive
+## Retry — if /welcome didn't arrive (after Step 6)
 
 Run once, only when SKILL.md's Step 6 check prints `WELCOME=missing`:
 
