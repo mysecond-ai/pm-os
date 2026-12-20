@@ -247,11 +247,18 @@ that record's skills version and pull once more, then run the check above again:
 D="${CLAUDE_PROJECT_DIR:-$PWD}"
 H=$(printf %s "$D" | { shasum -a 256 2>/dev/null || sha256sum; } | cut -c1-8)
 S="$HOME/.mysecond/projects/$H/install-state.json"
-[ -f "$S" ] && sed -i.bak 's/"base_plugin_version": *"[0-9a-f]*"/"base_plugin_version": null/' "$S" && echo "RESET" || echo "NO_RECORD"
-mysecond sync 2>&1 || npx -y @mysecond/cli@1.12.0 sync 2>&1
+if [ -f "$S" ] && grep -q '"base_plugin_version": *"[0-9a-f]' "$S"; then
+  sed -i.bak 's/"base_plugin_version": *"[0-9a-f]*"/"base_plugin_version": null/' "$S" && rm -f "$S.bak"
+  echo "RESET"
+  mysecond sync 2>&1 || npx -y @mysecond/cli@1.12.0 sync 2>&1
+else
+  echo "NO_RECORD"
+fi
 ```
 
-(PowerShell: the record is `$HOME\.mysecond\projects\<first 8 hex chars of the SHA-256 of the folder path>\install-state.json`; set its `base_plugin_version` to `null` the same way, then run the same sync.)
+If it prints `NO_RECORD`, skip straight to the message below.
+
+(PowerShell: use the Step 6 block at the end of `powershell.md`.)
 
 Do this once. If the check still prints `WELCOME=missing`, say instead:
 

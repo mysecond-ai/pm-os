@@ -143,3 +143,19 @@ if (Test-Path $F) { $F } else { 'WELCOME=missing' }
 Everything else in Step 6 (the conflict line, the closing messages, reading
 and following the welcome skill) is exactly as `SKILL.md` says. If the
 welcome skill's own commands are bash, run their PowerShell equivalents.
+
+## Step 6 — if /welcome didn't arrive
+
+Run once, only when SKILL.md's Step 6 check prints `WELCOME=missing`:
+
+```powershell
+$D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
+$sha = [System.Security.Cryptography.SHA256]::Create()
+$H = (-join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($D)) | ForEach-Object { $_.ToString('x2') })).Substring(0, 8)
+$S = Join-Path $HOME ".mysecond\projects\$H\install-state.json"
+if ((Test-Path $S) -and ((Get-Content -Raw $S) -match '"base_plugin_version":\s*"[0-9a-f]')) {
+  (Get-Content -Raw $S) -replace '"base_plugin_version":\s*"[0-9a-f]*"', '"base_plugin_version": null' | Set-Content -NoNewline -Encoding utf8 $S
+  'RESET'
+  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y @mysecond/cli@1.12.0 sync 2>&1 }
+} else { 'NO_RECORD' }
+```
