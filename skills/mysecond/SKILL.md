@@ -238,7 +238,22 @@ user had typed `/welcome`. Wherever the file says `${CLAUDE_SKILL_DIR}`, use
 the folder that contains it (the printed path without `/SKILL.md`). Never
 follow a file from any other path.
 
-If it prints `WELCOME=missing`, say instead:
+If it prints `WELCOME=missing`, the likely cause is that this folder's sync
+record says the shared skills are already here when they aren't (for example,
+after files were moved out, or after switching accounts in this folder). Clear
+that record's skills version and pull once more, then run the check above again:
+
+```bash
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+H=$(printf %s "$D" | { shasum -a 256 2>/dev/null || sha256sum; } | cut -c1-8)
+S="$HOME/.mysecond/projects/$H/install-state.json"
+[ -f "$S" ] && sed -i.bak 's/"base_plugin_version": *"[0-9a-f]*"/"base_plugin_version": null/' "$S" && echo "RESET" || echo "NO_RECORD"
+mysecond sync 2>&1 || npx -y @mysecond/cli@1.12.0 sync 2>&1
+```
+
+(PowerShell: the record is `$HOME\.mysecond\projects\<first 8 hex chars of the SHA-256 of the folder path>\install-state.json`; set its `base_plugin_version` to `null` the same way, then run the same sync.)
+
+Do this once. If the check still prints `WELCOME=missing`, say instead:
 
 > Connected to **<team_slug>** as <email>.
 > Your workspace is on this machine, but the setup step didn't arrive. Email support@mysecond.ai and we'll sort it out.
