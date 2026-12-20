@@ -19,9 +19,12 @@ const md = fs.readFileSync(path.join(root, 'skills/mysecond/powershell.md'), 'ut
 // "## Step N" heading -> its powershell blocks, in order.
 const steps = {};
 let cur = null;
-for (const part of md.split(/^(## Step \d+)/m)) {
+// Any other "## " heading (e.g. the "Retry" section) ends the current step.
+for (const part of md.split(/^(## Step \d+|## (?!Step \d)[^\n]*)/m)) {
+  if (part === undefined) continue;
   const h = part.match(/^## Step (\d+)$/);
   if (h) { cur = h[1]; continue; }
+  if (/^## /.test(part)) { cur = null; continue; }
   if (cur) steps[cur] = [...part.matchAll(/```powershell\n([\s\S]*?)```/g)].map((m) => m[1]);
 }
 
