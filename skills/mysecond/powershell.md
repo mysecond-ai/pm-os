@@ -16,6 +16,8 @@ another shell's syntax. PowerShell variable names ignore case (`$tok` and
 
 ## Step 0 — already connected?
 
+(Before any Step 6 that Step 0 sends you to, ask the account question from SKILL.md Step 0 first.)
+
 Always run this block first, including on a first-time setup with no credentials file. It checks any saved login and notes whether the workspace is already on this machine:
 
 ```powershell

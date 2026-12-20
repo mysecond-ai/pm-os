@@ -45,6 +45,11 @@ Never pass on a session-start notice that says a plugin update is ready or tells
   Add "Run `/welcome` to get started." if they haven't used it yet and `is_invited_pm` is not true. Then stop, with no login, unless the exception below applies.
 
   One exception: if the block printed `WELCOME=absent` (or, when `is_invited_pm` is true, `SKILLS=empty`), the workspace content isn't on this machine yet, so skip the message above and run **Step 6** instead. Step 6 pulls the workspace and gives the closing message. That is the fix for "I'm connected but nothing showed up."
+
+  **Confirm the account before that Step 6.** The saved login may belong to another account (an old test account, a former job). Step 6 would then pull that workspace into this folder and upload this folder's files to it. So first ask, in one line:
+  > This computer is signed in to mySecond as **<email>** (workspace **<team_slug>**). Use that account for this folder?
+
+  Then wait for the answer. If yes, run Step 6. If they want another account, say that this computer's other mySecond projects will use the new sign-in too, run `mv ~/.mysecond/credentials ~/.mysecond/credentials.old-$(date +%s)` (PowerShell: `Move-Item "$HOME\.mysecond\credentials" "$HOME\.mysecond\credentials.old-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"`) and continue at Step 1 for a fresh sign-in. Skip the question only when the user already confirmed this same account earlier in this conversation (for example, the free course's handoff checked it).
 - HTTP 401 → the stored token is dead. Continue to Step 1 (fresh login).
 - HTTP 403 with `"error":"subscription_required"` → say exactly: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again." (Use the `activate_url` field from the response if present.) Stop.
 - No credentials file → continue to Step 1.
