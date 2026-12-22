@@ -20,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { enableAutoUpdate } from './autoupdate.mjs';
 
-const PINNED = '@mysecond/cli@1.12.0';
+const PINNED = '@mysecond/cli@1.13.0';
 
 // command -> does it fall back to the pinned npx copy when `mysecond` is
 // missing? Mirrors the old hook strings exactly.
