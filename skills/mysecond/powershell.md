@@ -52,7 +52,7 @@ if ("$code" -eq '200') {
   "USER_CODE=$($J.user_code)"
   "APPROVE_AT=$($J.verification_uri)"
   "EXPIRES_IN=$($J.expires_in)"
-  'NEXT=show the user this code in a visible message now, before opening the browser or polling'
+  'NEXT=ask the Step 2 question now, with this code in it. Do not open the browser or poll before the user answers'
 } else {
   $J = try { Get-Content $C -Raw | ConvertFrom-Json } catch { $null }
   "ERROR=$($J.error)"
@@ -62,8 +62,8 @@ if ("$code" -eq '200') {
 
 ## Step 2 — open the browser
 
-First show the code to the user in a visible message, exactly as `SKILL.md`
-Step 2 says. Only then open the browser:
+First ask the question in `SKILL.md` Step 2, with the code in it. Run this block
+only after the user picks `Open the page`:
 
 ```powershell
 $URI = (Get-Content (Join-Path $HOME '.mysecond\tmp\code.json') -Raw | ConvertFrom-Json).verification_uri

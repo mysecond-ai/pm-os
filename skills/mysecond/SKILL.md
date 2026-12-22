@@ -5,7 +5,7 @@ description: Connect this machine to your mySecond team workspace (device login)
 
 # /mysecond — connect this machine to your mySecond workspace
 
-You (Claude) run this flow with bash + curl. No other tools or runtimes are required.
+You (Claude) run this flow with bash + curl, plus the `AskUserQuestion` tool in Step 2. No other runtimes are required.
 
 **On Windows without Bash:** if your shell tool is PowerShell (there is no Bash tool), read `powershell.md` in this folder and run its PowerShell block for each step instead of the bash block here. Everything else in this file still applies.
 
@@ -65,7 +65,7 @@ if [ "$HTTP" = "200" ]; then
   echo "USER_CODE=$(sed -n 's/.*"user_code":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
   echo "APPROVE_AT=$(sed -n 's/.*"verification_uri":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
   echo "EXPIRES_IN=$(sed -n 's/.*"expires_in":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json)"
-  echo "NEXT=show the user this code in a visible message now, before opening the browser or polling"
+  echo "NEXT=ask the Step 2 question now, with this code in it. Do not open the browser or poll before the user answers"
 else
   echo "ERROR=$(sed -n 's/.*"error":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
   echo "RETRY_AFTER=$(sed -n 's/.*"retry_after_seconds":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json)"
@@ -77,16 +77,30 @@ fi
 - 200 → the block prints `USER_CODE` (e.g. `WXYZ-1234`, for the human), `APPROVE_AT` (the page to open, `$BASE/device`; the code is deliberately never embedded in the URL) and `EXPIRES_IN` (seconds the code lives). Step 3 reads the rest from the file.
 - 429 → the block prints `RETRY_AFTER` (seconds). Wait that long, then retry once.
 
-## Step 2 — show the code and open the browser
+## Step 2 — show the code, then open the browser
 
-**The message comes first, the browser second.** The page asks for a code that only you can see, so a user who gets the page without the code is stuck. Write this as visible text to the user before you run any other command:
+The page asks for a code that only you can see. A user who gets the page without the code is stuck, and text written between two commands is easy to skip. So show the code **inside a question**, and open the browser only after the answer.
+
+Call the `AskUserQuestion` tool with one question, with the real code and URL filled in:
+
+- **question:** `Your sign-in code is WXYZ-1234. Next, <APPROVE_AT> opens in your browser: sign in if it asks, enter this code and click Approve. I'll carry on by myself after that. Ready?`
+- **header:** `Sign-in code`
+- **options:** `Open the page` (description: `Opens the sign-in page. Your code is WXYZ-1234.`) and `Not now` (description: `Stops here. Run /mysecond again when you're ready.`)
+
+Then:
+
+- `Open the page` → if more than 10 minutes have passed since Step 1, the code is about to expire: go back to Step 1 for a new one. Otherwise run the block below, then write one visible line: "Enter **WXYZ-1234** on the page and click **Approve**. I'm waiting here." Go to Step 3.
+- `Not now` → stop.
+- Anything else → answer it, then ask again.
+- No answer (the question timed out or was dismissed) → the user may not have seen the code. Don't open the browser and don't poll. Use the fallback below.
+
+**If you don't have `AskUserQuestion`, or the call fails:** don't open the browser and don't poll. Write the message below, then **end your turn** so that the user sees it. When they say they're done, go to Step 3.
 
 > **Your code is `WXYZ-1234`**
-> I'm opening <APPROVE_AT> in your browser. Enter the code there and click **Approve**.
-> (You'll be asked to sign in to your mySecond account first if you aren't already.)
-> I'm waiting here and will carry on by myself once you approve.
+> Open <APPROVE_AT>, enter the code and click **Approve**. You may need to sign in to mySecond first.
+> Then tell me you're done.
 
-Then open the browser (pick what exists on this OS):
+Open the browser (only after `Open the page`):
 
 ```bash
 URI=$(sed -n 's/.*"verification_uri":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)
@@ -97,7 +111,7 @@ open "$URI" 2>/dev/null || xdg-open "$URI" 2>/dev/null || start "$URI" 2>/dev/nu
 
 Poll `POST $BASE/api/companion/device/token` with body `{"device_code":"<device_code>"}` every `interval` seconds (default 5). Run the loop in bounded chunks of about 45 seconds, then re-run the chunk until a terminal state or the code's `expires_in` window has fully elapsed.
 
-**Never wait in silence.** The user can't see that you are polling. If you haven't shown the code yet, show it before the first chunk. After every chunk that ends in `STATUS=pending`, write one short visible line before you run the next one, using the `user_code` and URL the block prints.
+**Never wait in silence.** The user can't see that you are polling. Never start the first chunk before the user has seen the code (Step 2). After every chunk that ends in `STATUS=pending`, write one short visible line before you run the next one, using the `user_code` and URL the block prints.
 
 ```bash
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
@@ -136,7 +150,7 @@ Branch on `STATUS` (these are the server's exact error codes — do not invent o
   > Still waiting for you to approve. Go to <APPROVE_AT>, enter **<USER_CODE>** and click **Approve**.
 
   After that, vary it and keep it short. From the third time on, also offer help: "If the page shows an error or asks you to sign in with a different account, tell me what it says." Keep going until the code's `expires_in` (typically ~15 minutes) has elapsed in total.
-- `expired` → the code timed out before approval. Re-mint ONCE (repeat Steps 1–3 with a fresh code). If the second code also expires, stop and tell the user what the browser page most likely showed, because an approval the server refuses leaves the code unapproved:
+- `expired` → the code timed out before approval. Re-mint ONCE: repeat Steps 1–3 with a fresh code, including the Step 2 question, because the user needs the new code. If the second code also expires, stop and tell the user what the browser page most likely showed, because an approval the server refuses leaves the code unapproved:
   - If the page said a subscription is needed: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again."
   - If the page said no team / account not set up: "Your account isn't part of a workspace yet — finish signup at https://app.mysecond.ai (or accept your team's invite email), then run /mysecond again."
   - Otherwise: ask them to try again when they're ready to click Approve within a few minutes.
