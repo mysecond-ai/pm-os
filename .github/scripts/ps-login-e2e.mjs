@@ -29,18 +29,20 @@ for (const part of md.split(/^(## Step \d+|## (?!Step \d)[^\n]*)/m)) {
 }
 
 const TOKEN = 'msd_ci_secret_token_value_1234567890';
+const DEVICE_CODE = 'dc_ci_1';
 let polls = 0;
+let approved = false;
 const server = http.createServer((req, res) => {
   let body = ''; req.on('data', (c) => (body += c));
   req.on('end', () => {
     const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     if (req.url === '/api/companion/device/code' && req.method === 'POST')
-      return json(200, { user_code: 'WXYZ-1234', device_code: 'dc_ci_1', verification_uri: 'http://127.0.0.1/device', verification_uri_complete: 'http://127.0.0.1/device', expires_in: 900, interval: 1 });
+      return json(200, { user_code: 'WXYZ-1234', device_code: DEVICE_CODE, verification_uri: 'http://127.0.0.1/device', verification_uri_complete: 'http://127.0.0.1/device', expires_in: 900, interval: 1 });
     if (req.url === '/api/companion/device/token' && req.method === 'POST') {
       let dc = null; try { dc = JSON.parse(body).device_code; } catch {}
-      if (dc !== 'dc_ci_1') return json(400, { error: 'invalid' });
+      if (dc !== DEVICE_CODE) return json(400, { error: 'invalid' });
       polls += 1;
-      return polls < 2 ? json(400, { error: 'authorization_pending' }) : json(200, { access_token: TOKEN, token_type: 'bearer' });
+      return !approved || polls < 2 ? json(400, { error: 'authorization_pending' }) : json(200, { access_token: TOKEN, token_type: 'bearer' });
     }
     if (req.url === '/api/companion/whoami') {
       if (req.headers.authorization !== `Bearer ${TOKEN}`) return json(401, { error: 'unauthorized' });
@@ -83,10 +85,16 @@ const check = (name, out, re) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}\n    ${out.trim().replace(/\n/g, '\n    ')}`);
   if (!ok) fails.push(name);
   if (out.includes(TOKEN)) fails.push(name + ': TOKEN LEAKED IN OUTPUT');
+  if (out.includes(DEVICE_CODE)) fails.push(name + ': DEVICE CODE LEAKED IN OUTPUT');
 };
 
 check('step 0 (not connected yet)', await runPs(steps['0'][0]), /WELCOME=absent[\s\S]*SKILLS=empty/);
-check('step 1 (mint code)', await runPs(steps['1'][0]), /(^|\n)200\r?\n[\s\S]*WXYZ-1234/);
+check('step 1 (mint code)', await runPs(steps['1'][0]), /(^|\n)200\r?\n[\s\S]*USER_CODE=WXYZ-1234[\s\S]*NEXT=/);
+// Not approved yet: a short chunk must end by printing the code and page again.
+const shortPoll = steps['3'][0].replace('AddSeconds(45)', 'AddSeconds(4)');
+if (shortPoll === steps['3'][0]) fails.push('step 3 chunk length changed: update this test');
+check('step 3 (still waiting)', await runPs(shortPoll), /STATUS=pending[\s\S]*USER_CODE=WXYZ-1234[\s\S]*APPROVE_AT=http[\s\S]*NEXT=/);
+approved = true; polls = 0;
 check('step 3 (poll)', await runPs(steps['3'][0]), /STATUS=ok/);
 check('step 4 (store token)', await runPs(steps['4'][0]), /credentials written/);
 const cred = fs.readFileSync(path.join(home, '.mysecond', 'credentials'));

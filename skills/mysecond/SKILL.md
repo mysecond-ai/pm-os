@@ -60,13 +60,20 @@ Never pass on a session-start notice that says a plugin update is ready or tells
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
 mkdir -p -m 700 ~/.mysecond/tmp
 HTTP=$(curl -sS -o ~/.mysecond/tmp/code.json -w '%{http_code}' -X POST "$BASE/api/companion/device/code")
-echo "$HTTP"; cat ~/.mysecond/tmp/code.json; echo
-if [ "$HTTP" = "200" ]; then echo "NEXT=show the user the user_code in a visible message now, before opening the browser or polling"; fi
+echo "$HTTP"
+if [ "$HTTP" = "200" ]; then
+  echo "USER_CODE=$(sed -n 's/.*"user_code":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "APPROVE_AT=$(sed -n 's/.*"verification_uri":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "EXPIRES_IN=$(sed -n 's/.*"expires_in":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "NEXT=show the user this code in a visible message now, before opening the browser or polling"
+else
+  cat ~/.mysecond/tmp/code.json
+fi
 ```
 
-(The mint response contains no secrets the user must not see — `device_code` is only useful from this machine within its expiry window — but do not paste it into chat; show only `user_code` and `verification_uri`.)
+(The block leaves `device_code` in the file on purpose. Whoever holds it can collect the token once the user approves, so never print `code.json`.)
 
-- 200 → the JSON has: `user_code` (e.g. `WXYZ-1234` — for the human), `device_code` (for polling), `verification_uri` (`$BASE/device`), `verification_uri_complete` (identical — the code is deliberately never embedded in the URL), `expires_in` (seconds the code lives), `interval` (seconds between polls).
+- 200 → the block prints `USER_CODE` (e.g. `WXYZ-1234`, for the human), `APPROVE_AT` (the page to open, `$BASE/device`; the code is deliberately never embedded in the URL) and `EXPIRES_IN` (seconds the code lives). Step 3 reads the rest from the file.
 - 429 → body has `retry_after_seconds`. Wait that long, then retry once.
 
 ## Step 2 — show the code and open the browser
@@ -74,7 +81,7 @@ if [ "$HTTP" = "200" ]; then echo "NEXT=show the user the user_code in a visible
 **The message comes first, the browser second.** The page asks for a code that only you can see, so a user who gets the page without the code is stuck. Write this as visible text to the user before you run any other command:
 
 > **Your code is `WXYZ-1234`**
-> I'm opening <verification_uri> in your browser. Enter the code there and click **Approve**.
+> I'm opening <APPROVE_AT> in your browser. Enter the code there and click **Approve**.
 > (You'll be asked to sign in to your mySecond account first if you aren't already.)
 > I'm waiting here and will carry on by myself once you approve.
 
@@ -98,7 +105,7 @@ INTERVAL=$(sed -n 's/.*"interval":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json);
 DEADLINE=$(( $(date +%s) + 45 ))
 STATUS=pending
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-  HTTP=$(curl -sS -o ~/.mysecond/tmp/token.json -w '%{http_code}' -X POST \
+  HTTP=$(curl -sS --max-time 20 -o ~/.mysecond/tmp/token.json -w '%{http_code}' -X POST \
     -H 'Content-Type: application/json' \
     -d "{\"device_code\":\"$DC\"}" \
     "$BASE/api/companion/device/token")

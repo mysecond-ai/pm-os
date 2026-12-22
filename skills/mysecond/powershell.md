@@ -46,8 +46,14 @@ $T = Join-Path $HOME '.mysecond\tmp'
 New-Item -ItemType Directory -Force -Path $T | Out-Null
 $C = Join-Path $T 'code.json'
 $code = curl.exe -sS -o $C -w '%{http_code}' -X POST "$BASE/api/companion/device/code"
-"$code"; Get-Content $C -Raw
-if ("$code" -eq '200') { 'NEXT=show the user the user_code in a visible message now, before opening the browser or polling' }
+"$code"
+if ("$code" -eq '200') {
+  $J = Get-Content $C -Raw | ConvertFrom-Json
+  "USER_CODE=$($J.user_code)"
+  "APPROVE_AT=$($J.verification_uri)"
+  "EXPIRES_IN=$($J.expires_in)"
+  'NEXT=show the user this code in a visible message now, before opening the browser or polling'
+} elseif (Test-Path $C) { Get-Content $C -Raw }
 ```
 
 ## Step 2 — open the browser
@@ -57,7 +63,7 @@ Step 2 says. Only then open the browser:
 
 ```powershell
 $URI = (Get-Content (Join-Path $HOME '.mysecond\tmp\code.json') -Raw | ConvertFrom-Json).verification_uri
-try { Start-Process $URI } catch { "Open this URL yourself: $URI" }
+try { Start-Process $URI -ErrorAction Stop } catch { "Open this URL yourself: $URI" }
 ```
 
 ## Step 3 — poll for the token
@@ -76,7 +82,7 @@ $TOK = Join-Path $T 'token.json'
 $DEADLINE = (Get-Date).AddSeconds(45)
 $STATUS = 'pending'
 while ((Get-Date) -lt $DEADLINE) {
-  $code = curl.exe -sS -o $TOK -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "@$BODY" "$BASE/api/companion/device/token"
+  $code = curl.exe -sS --max-time 20 -o $TOK -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "@$BODY" "$BASE/api/companion/device/token"
   if ("$code" -eq '200') { $STATUS = 'ok'; break }
   $R = try { Get-Content $TOK -Raw | ConvertFrom-Json } catch { $null }
   $ERR = if ($R) { $R.error } else { '' }
