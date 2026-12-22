@@ -170,6 +170,12 @@ Run this from the project directory, and give the call a 300-second timeout —
 the fallback downloads the CLI the first time.
 
 ```bash
+D="${CLAUDE_PROJECT_DIR:-$PWD}"
+# The home folder is never a workspace: syncing there would put mySecond
+# skills in every project on this computer. Stop and ask for a project folder.
+if [ "$(cd "$D" 2>/dev/null && pwd -P)" = "$(cd "$HOME" && pwd -P)" ]; then
+  echo "WORKSPACE=home"; exit 0
+fi
 # Same resolution the plugin's hooks use: CLI on PATH first, pinned npx second.
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
 mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.12.0 link >/dev/null 2>&1 || true
@@ -272,6 +278,11 @@ Do this once. If the check still prints `WELCOME=missing`, say instead:
 
 > Connected to **<team_slug>** as <email>.
 > Your workspace is on this machine, but the setup step didn't arrive. Email support@mysecond.ai and we'll sort it out.
+
+**WORKSPACE=home** (Claude Code is open in the home folder):
+
+> Connected to **<team_slug>** as <email>.
+> mySecond needs its own folder, not your home folder. Make one (for example `~/mysecond`), open Claude Code there, and run `/mysecond` again. You're already signed in, so it only takes a few seconds.
 
 **WORKSPACE=not-synced** (the content isn't on disk — say so):
 

@@ -122,6 +122,9 @@ $code = curl.exe -sS -o $W -w '%{http_code}' -H ("Authorization: Bearer " + ($li
 Give the call a 300-second timeout, as in `SKILL.md`.
 
 ```powershell
+$D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
+# The home folder is never a workspace (see SKILL.md Step 6).
+if ((Resolve-Path $D).Path.TrimEnd('\') -ieq (Resolve-Path $HOME).Path.TrimEnd('\')) { 'WORKSPACE=home'; return }
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
 $LINKED = 0
 try { mysecond.cmd link *> $null; if ($LASTEXITCODE -eq 0) { $LINKED = 1 } } catch {}
