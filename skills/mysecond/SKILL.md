@@ -89,12 +89,12 @@ Call the `AskUserQuestion` tool with one question, with the real code and URL fi
 
 Then:
 
-- `Open the page` → run the block below, then write one visible line: "Enter **WXYZ-1234** on the page and click **Approve**. I'm waiting here." Go to Step 3.
+- `Open the page` → if more than 10 minutes have passed since Step 1, the code is about to expire: go back to Step 1 for a new one. Otherwise run the block below, then write one visible line: "Enter **WXYZ-1234** on the page and click **Approve**. I'm waiting here." Go to Step 3.
 - `Not now` → stop.
 - Anything else → answer it, then ask again.
-- No answer (the question timed out or was dismissed) → the user may not have seen the code. Use the fallback below.
+- No answer (the question timed out or was dismissed) → the user may not have seen the code. Don't open the browser and don't poll. Use the fallback below.
 
-**If you don't have `AskUserQuestion`, or the call fails:** don't open the browser and don't poll. Write the message below, then **end your turn** so that the user sees it. When they reply, go to Step 3.
+**If you don't have `AskUserQuestion`, or the call fails:** don't open the browser and don't poll. Write the message below, then **end your turn** so that the user sees it. When they say they're done, go to Step 3.
 
 > **Your code is `WXYZ-1234`**
 > Open <APPROVE_AT>, enter the code and click **Approve**. You may need to sign in to mySecond first.
@@ -150,7 +150,7 @@ Branch on `STATUS` (these are the server's exact error codes — do not invent o
   > Still waiting for you to approve. Go to <APPROVE_AT>, enter **<USER_CODE>** and click **Approve**.
 
   After that, vary it and keep it short. From the third time on, also offer help: "If the page shows an error or asks you to sign in with a different account, tell me what it says." Keep going until the code's `expires_in` (typically ~15 minutes) has elapsed in total.
-- `expired` → the code timed out before approval. Re-mint ONCE (repeat Steps 1–3 with a fresh code). If the second code also expires, stop and tell the user what the browser page most likely showed, because an approval the server refuses leaves the code unapproved:
+- `expired` → the code timed out before approval. Re-mint ONCE: repeat Steps 1–3 with a fresh code, including the Step 2 question, because the user needs the new code. If the second code also expires, stop and tell the user what the browser page most likely showed, because an approval the server refuses leaves the code unapproved:
   - If the page said a subscription is needed: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again."
   - If the page said no team / account not set up: "Your account isn't part of a workspace yet — finish signup at https://app.mysecond.ai (or accept your team's invite email), then run /mysecond again."
   - Otherwise: ask them to try again when they're ready to click Approve within a few minutes.
