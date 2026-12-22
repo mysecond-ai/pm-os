@@ -53,7 +53,11 @@ if ("$code" -eq '200') {
   "APPROVE_AT=$($J.verification_uri)"
   "EXPIRES_IN=$($J.expires_in)"
   'NEXT=show the user this code in a visible message now, before opening the browser or polling'
-} elseif (Test-Path $C) { Get-Content $C -Raw }
+} else {
+  $J = try { Get-Content $C -Raw | ConvertFrom-Json } catch { $null }
+  "ERROR=$($J.error)"
+  "RETRY_AFTER=$($J.retry_after_seconds)"
+}
 ```
 
 ## Step 2 — open the browser

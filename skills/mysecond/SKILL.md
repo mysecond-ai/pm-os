@@ -67,14 +67,15 @@ if [ "$HTTP" = "200" ]; then
   echo "EXPIRES_IN=$(sed -n 's/.*"expires_in":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json)"
   echo "NEXT=show the user this code in a visible message now, before opening the browser or polling"
 else
-  cat ~/.mysecond/tmp/code.json
+  echo "ERROR=$(sed -n 's/.*"error":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "RETRY_AFTER=$(sed -n 's/.*"retry_after_seconds":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json)"
 fi
 ```
 
 (The block leaves `device_code` in the file on purpose. Whoever holds it can collect the token once the user approves, so never print `code.json`.)
 
 - 200 → the block prints `USER_CODE` (e.g. `WXYZ-1234`, for the human), `APPROVE_AT` (the page to open, `$BASE/device`; the code is deliberately never embedded in the URL) and `EXPIRES_IN` (seconds the code lives). Step 3 reads the rest from the file.
-- 429 → body has `retry_after_seconds`. Wait that long, then retry once.
+- 429 → the block prints `RETRY_AFTER` (seconds). Wait that long, then retry once.
 
 ## Step 2 — show the code and open the browser
 
