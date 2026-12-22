@@ -15,7 +15,7 @@
         "source": "archive",
         "url": "https://github.com/mysecond-ai/pm-os/archive/refs/heads/main.zip"
       },
-      "version": "0.2.4",
+      "version": "0.2.5",
       "description": "PM Operating System for Claude Code by mySecond. Installs workspace-sync hooks and the /mysecond login skill; your team's skills and shared context sync from app.mysecond.ai after you connect.",
       "author": {
         "name": "mySecond",
