@@ -160,11 +160,19 @@ echo "$HTTP"; cat ~/.mysecond/tmp/whoami.json; rm -f ~/.mysecond/tmp/whoami.json
 
 Pull the workspace now, in this session. No restart is needed afterwards.
 
+The user running `/mysecond` here is their choice to use mySecond in this
+folder, so the block first links it (`mysecond link`): the CLI only syncs
+folders that are linked, which keeps it out of the user's other projects.
+Older CLIs have no `link` command and sync any folder, so a failed link is
+fine and the block carries on.
+
 Run this from the project directory, and give the call a 300-second timeout —
 the fallback downloads the CLI the first time.
 
 ```bash
 # Same resolution the plugin's hooks use: CLI on PATH first, pinned npx second.
+# Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
+mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.12.0 link >/dev/null 2>&1 || true
 # No --silent here: --silent caps the sync request at 8 seconds for
 # session-start fast-fail, and this first pull is the biggest one there is.
 if mysecond sync 2>&1 || npx -y @mysecond/cli@1.12.0 sync 2>&1; then

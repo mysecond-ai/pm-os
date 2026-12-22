@@ -122,6 +122,10 @@ $code = curl.exe -sS -o $W -w '%{http_code}' -H ("Authorization: Bearer " + ($li
 Give the call a 300-second timeout, as in `SKILL.md`.
 
 ```powershell
+# Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
+$LINKED = 0
+try { mysecond.cmd link *> $null; if ($LASTEXITCODE -eq 0) { $LINKED = 1 } } catch {}
+if ($LINKED -eq 0) { try { npx.cmd -y '@mysecond/cli@1.12.0' link *> $null } catch {} }
 $PULL_OK = 0
 try { mysecond.cmd sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 if ($PULL_OK -eq 0) {
