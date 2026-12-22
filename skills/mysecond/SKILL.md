@@ -60,7 +60,8 @@ Never pass on a session-start notice that says a plugin update is ready or tells
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
 mkdir -p -m 700 ~/.mysecond/tmp
 HTTP=$(curl -sS -o ~/.mysecond/tmp/code.json -w '%{http_code}' -X POST "$BASE/api/companion/device/code")
-echo "$HTTP"; cat ~/.mysecond/tmp/code.json
+echo "$HTTP"; cat ~/.mysecond/tmp/code.json; echo
+if [ "$HTTP" = "200" ]; then echo "NEXT=show the user the user_code in a visible message now, before opening the browser or polling"; fi
 ```
 
 (The mint response contains no secrets the user must not see — `device_code` is only useful from this machine within its expiry window — but do not paste it into chat; show only `user_code` and `verification_uri`.)
@@ -70,27 +71,31 @@ echo "$HTTP"; cat ~/.mysecond/tmp/code.json
 
 ## Step 2 — show the code and open the browser
 
-Present the code to the user prominently, e.g.:
+**The message comes first, the browser second.** The page asks for a code that only you can see, so a user who gets the page without the code is stuck. Write this as visible text to the user before you run any other command:
 
 > **Your code is `WXYZ-1234`**
-> I've opened <verification_uri> in your browser. Enter the code there and click **Approve**.
+> I'm opening <verification_uri> in your browser. Enter the code there and click **Approve**.
 > (You'll be asked to sign in to your mySecond account first if you aren't already.)
+> I'm waiting here and will carry on by myself once you approve.
 
-Open the browser (pick what exists on this OS):
+Then open the browser (pick what exists on this OS):
 
 ```bash
+URI=$(sed -n 's/.*"verification_uri":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)
 open "$URI" 2>/dev/null || xdg-open "$URI" 2>/dev/null || start "$URI" 2>/dev/null || echo "Open this URL yourself: $URI"
 ```
 
 ## Step 3 — poll for the token
 
-Poll `POST $BASE/api/companion/device/token` with body `{"device_code":"<device_code>"}` every `interval` seconds (default 5). Run the loop in bounded chunks so no single bash call runs longer than ~90 seconds — then re-run the chunk until a terminal state or the code's `expires_in` window has fully elapsed.
+Poll `POST $BASE/api/companion/device/token` with body `{"device_code":"<device_code>"}` every `interval` seconds (default 5). Run the loop in bounded chunks of about 45 seconds, then re-run the chunk until a terminal state or the code's `expires_in` window has fully elapsed.
+
+**Never wait in silence.** The user can't see that you are polling. If you haven't shown the code yet, show it before the first chunk. After every chunk that ends in `STATUS=pending`, write one short visible line before you run the next one, using the `user_code` and URL the block prints.
 
 ```bash
 BASE="${COMPANION_API_URL:-https://app.mysecond.ai}"
 DC=$(sed -n 's/.*"device_code":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)
 INTERVAL=$(sed -n 's/.*"interval":\([0-9]*\).*/\1/p' ~/.mysecond/tmp/code.json); INTERVAL=${INTERVAL:-5}
-DEADLINE=$(( $(date +%s) + 85 ))
+DEADLINE=$(( $(date +%s) + 45 ))
 STATUS=pending
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   HTTP=$(curl -sS -o ~/.mysecond/tmp/token.json -w '%{http_code}' -X POST \
@@ -109,12 +114,20 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   esac
 done
 echo "STATUS=$STATUS"
+if [ "$STATUS" = pending ]; then
+  echo "USER_CODE=$(sed -n 's/.*"user_code":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "APPROVE_AT=$(sed -n 's/.*"verification_uri":"\([^"]*\)".*/\1/p' ~/.mysecond/tmp/code.json)"
+  echo "NEXT=write the user a one-line waiting message with this code and URL, then run this block again"
+fi
 ```
 
 Branch on `STATUS` (these are the server's exact error codes — do not invent others):
 
 - `ok` → go to Step 4. **Do not cat token.json** — it contains the access token.
-- `pending` (chunk budget ran out) → tell the user you're still waiting for them to click Approve, and run the chunk again. Keep going until the code's `expires_in` (typically ~15 minutes) has elapsed in total.
+- `pending` (chunk budget ran out) → first write the user one line, then run the chunk again. The first time:
+  > Still waiting for you to approve. Go to <APPROVE_AT>, enter **<USER_CODE>** and click **Approve**.
+
+  After that, vary it and keep it short. From the third time on, also offer help: "If the page shows an error or asks you to sign in with a different account, tell me what it says." Keep going until the code's `expires_in` (typically ~15 minutes) has elapsed in total.
 - `expired` → the code timed out before approval. Re-mint ONCE (repeat Steps 1–3 with a fresh code). If the second code also expires, stop and tell the user what the browser page most likely showed, because an approval the server refuses leaves the code unapproved:
   - If the page said a subscription is needed: "Start your trial at https://app.mysecond.ai/activate — then run /mysecond again."
   - If the page said no team / account not set up: "Your account isn't part of a workspace yet — finish signup at https://app.mysecond.ai (or accept your team's invite email), then run /mysecond again."

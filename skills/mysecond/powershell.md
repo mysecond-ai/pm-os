@@ -47,11 +47,13 @@ New-Item -ItemType Directory -Force -Path $T | Out-Null
 $C = Join-Path $T 'code.json'
 $code = curl.exe -sS -o $C -w '%{http_code}' -X POST "$BASE/api/companion/device/code"
 "$code"; Get-Content $C -Raw
+if ("$code" -eq '200') { 'NEXT=show the user the user_code in a visible message now, before opening the browser or polling' }
 ```
 
 ## Step 2 — open the browser
 
-Show the code to the user exactly as `SKILL.md` Step 2 says, then:
+First show the code to the user in a visible message, exactly as `SKILL.md`
+Step 2 says. Only then open the browser:
 
 ```powershell
 $URI = (Get-Content (Join-Path $HOME '.mysecond\tmp\code.json') -Raw | ConvertFrom-Json).verification_uri
@@ -60,7 +62,8 @@ try { Start-Process $URI } catch { "Open this URL yourself: $URI" }
 
 ## Step 3 — poll for the token
 
-Same rules as `SKILL.md` Step 3: run this chunk again while `STATUS=pending`.
+Same rules as `SKILL.md` Step 3: run this chunk again while `STATUS=pending`, and
+write the user the one-line waiting message before each re-run.
 
 ```powershell
 $BASE = if ($env:COMPANION_API_URL) { $env:COMPANION_API_URL } else { 'https://app.mysecond.ai' }
@@ -70,7 +73,7 @@ $INTERVAL = if ($J.interval) { [int]$J.interval } else { 5 }
 $BODY = Join-Path $T 'poll.json'
 [IO.File]::WriteAllText($BODY, (@{ device_code = $J.device_code } | ConvertTo-Json -Compress))
 $TOK = Join-Path $T 'token.json'
-$DEADLINE = (Get-Date).AddSeconds(85)
+$DEADLINE = (Get-Date).AddSeconds(45)
 $STATUS = 'pending'
 while ((Get-Date) -lt $DEADLINE) {
   $code = curl.exe -sS -o $TOK -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary "@$BODY" "$BASE/api/companion/device/token"
@@ -84,6 +87,11 @@ while ((Get-Date) -lt $DEADLINE) {
 }
 Remove-Item $BODY -Force -ErrorAction SilentlyContinue
 "STATUS=$STATUS"
+if ($STATUS -eq 'pending') {
+  "USER_CODE=$($J.user_code)"
+  "APPROVE_AT=$($J.verification_uri)"
+  'NEXT=write the user a one-line waiting message with this code and URL, then run this block again'
+}
 ```
 
 On `ok`, never print `token.json`.
