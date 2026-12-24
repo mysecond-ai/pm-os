@@ -217,10 +217,10 @@ fi
 export CLAUDE_PROJECT_DIR="$D"
 cd ~ || exit 1
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
-mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.13.2 link >/dev/null 2>&1 || true
+mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.13.3 link >/dev/null 2>&1 || true
 # No --silent here: --silent caps the sync request at 8 seconds for
 # session-start fast-fail, and this first pull is the biggest one there is.
-if mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.2 sync 2>&1; then
+if mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.3 sync 2>&1; then
   PULL_OK=1
 else
   PULL_OK=0
@@ -300,7 +300,7 @@ if [ -f "$S" ] && grep -q '"base_plugin_version": *"[0-9a-f]' "$S"; then
   sed -i.bak 's/"base_plugin_version": *"[0-9a-f]*"/"base_plugin_version": null/' "$S" && rm -f "$S.bak"
   echo "RESET"
   export CLAUDE_PROJECT_DIR="$D"; cd ~ || exit 1
-  mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.2 sync 2>&1
+  mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.3 sync 2>&1
   cd "$D"
 else
   echo "NO_RECORD"

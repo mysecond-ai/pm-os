@@ -150,11 +150,11 @@ Push-Location $HOME
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
 $LINKED = 0
 try { mysecond.cmd link *> $null; if ($LASTEXITCODE -eq 0) { $LINKED = 1 } } catch {}
-if ($LINKED -eq 0) { try { npx.cmd -y '@mysecond/cli@1.13.2' link *> $null } catch {} }
+if ($LINKED -eq 0) { try { npx.cmd -y '@mysecond/cli@1.13.3' link *> $null } catch {} }
 $PULL_OK = 0
 try { mysecond.cmd sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 if ($PULL_OK -eq 0) {
-  try { npx.cmd -y '@mysecond/cli@1.13.2' sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
+  try { npx.cmd -y '@mysecond/cli@1.13.3' sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 }
 Pop-Location
 $env:CLAUDE_PROJECT_DIR = $OLD
@@ -188,7 +188,7 @@ if ((Test-Path $S) -and ((Get-Content -Raw $S) -match '"base_plugin_version":\s*
   'RESET'
   $OLD = $env:CLAUDE_PROJECT_DIR; $env:CLAUDE_PROJECT_DIR = $D
   Push-Location $HOME
-  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y '@mysecond/cli@1.13.2' sync 2>&1 }
+  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y '@mysecond/cli@1.13.3' sync 2>&1 }
   Pop-Location
   $env:CLAUDE_PROJECT_DIR = $OLD
 } else { 'NO_RECORD' }

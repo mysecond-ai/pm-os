@@ -21,7 +21,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { enableAutoUpdate } from './autoupdate.mjs';
 
-const PINNED = '@mysecond/cli@1.13.2';
+const PINNED = '@mysecond/cli@1.13.3';
 
 // command -> does it fall back to the pinned npx copy when `mysecond` is
 // missing? Mirrors the old hook strings exactly.
