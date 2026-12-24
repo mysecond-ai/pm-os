@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo `# <#` >/dev/null\nbash -lc 'node \"$0\"' \"${CLAUDE_PLUGIN_ROOT}/scripts/autoupdate.mjs\" </dev/null >/dev/null 2>&1\nbash -lc 'mysecond sync --silent 2>/dev/null || npx -y @mysecond/cli@1.13.1 sync --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" sync\nexit 0",
+            "command": "echo `# <#` >/dev/null\nbash -lc 'node \"$0\"' \"${CLAUDE_PLUGIN_ROOT}/scripts/autoupdate.mjs\" </dev/null >/dev/null 2>&1\nbash -lc 'mysecond sync --silent 2>/dev/null || npx -y @mysecond/cli@1.13.2 sync --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" sync\nexit 0",
             "timeout": 90
           }
         ]
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo `# <#` >/dev/null\nbash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.13.1 push --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" push\nexit 0",
+            "command": "echo `# <#` >/dev/null\nbash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.13.2 push --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" push\nexit 0",
             "timeout": 90
           }
         ]
@@ -77,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo `# <#` >/dev/null\nbash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.13.1 push --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" push\nexit 0",
+            "command": "echo `# <#` >/dev/null\nbash -lc 'mysecond push --silent 2>/dev/null || npx -y @mysecond/cli@1.13.2 push --silent 2>/dev/null || true'\nexit 0\n#> > $null\nnode \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs\" push\nexit 0",
             "timeout": 90
           }
         ]

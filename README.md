@@ -36,13 +36,13 @@ All five hooks invoke [`@mysecond/cli`](https://www.npmjs.com/package/@mysecond/
 
 | Event | Command | Purpose | Timeout |
 |---|---|---|---|
-| `SessionStart` | `mysecond sync --silent`, falling back to `npx -y @mysecond/cli@1.13.1 sync --silent` | Pulls your team's current skills and shared context into the workspace at the start of each session. This is how content stays current without plugin updates. | 90s |
+| `SessionStart` | `mysecond sync --silent`, falling back to `npx -y @mysecond/cli@1.13.2 sync --silent` | Pulls your team's current skills and shared context into the workspace at the start of each session. This is how content stays current without plugin updates. | 90s |
 | `PostToolUse` (Write\|Edit\|MultiEdit) | `mysecond artifact-sync --silent 2>/dev/null \|\| true` | Pushes files you and Claude edit to your team workspace as you work. Kept bare (no npx fallback) deliberately — an npx resolution on every edit would lag the editor; the Stop/SubagentStop sweep below covers machines without a global CLI. The `\|\| true` guard means a machine without the CLI sees no error on every edit. | 10s |
 | `PostToolUse` (Skill\|Task\|Agent\|TaskCreate) | `mysecond emit-event --silent` | Records which skills/agents ran, powering your team's adoption dashboard at app.mysecond.ai. | 10s |
 | `UserPromptSubmit` | `mysecond emit-event --silent` | Records typed slash-command usage (e.g. `/prd-generator`) for the same dashboard — Claude Code does not emit a tool event for typed commands, so this is the only place they can be counted. | 10s |
-| `Stop` + `SubagentStop` | `mysecond push --silent`, falling back to `npx -y @mysecond/cli@1.13.1 push --silent` | Once per turn, pushes everything written that turn (including files written via Bash, which the PostToolUse matcher never sees). One npx resolution per turn at most. | 90s |
+| `Stop` + `SubagentStop` | `mysecond push --silent`, falling back to `npx -y @mysecond/cli@1.13.2 push --silent` | Once per turn, pushes everything written that turn (including files written via Bash, which the PostToolUse matcher never sees). One npx resolution per turn at most. | 90s |
 
-**What the npx fallback executes:** `npx -y @mysecond/cli@1.13.1` downloads and runs that **exact pinned version** of the published `@mysecond/cli` package from the public npm registry — used only when no global `mysecond` binary is on PATH. The version is pinned, not `@latest`, so what runs on your machine is the version that was reviewed with this plugin release; pin bumps arrive as plugin updates (single source: [.cli-pin](./.cli-pin), enforced by CI). The `bash -lc` wrapper forces login-shell PATH resolution so a globally installed CLI is found even when Claude Code launches from a GUI context. That line runs on macOS, Linux and Windows with Git Bash. On Windows without Git for Windows, Claude Code runs hook commands in PowerShell, which reads the start of each command as a comment and runs `node scripts/hook.mjs <command>`: the same CLI commands and the same pinned fallback, with no Bash needed.
+**What the npx fallback executes:** `npx -y @mysecond/cli@1.13.2` downloads and runs that **exact pinned version** of the published `@mysecond/cli` package from the public npm registry — used only when no global `mysecond` binary is on PATH. The version is pinned, not `@latest`, so what runs on your machine is the version that was reviewed with this plugin release; pin bumps arrive as plugin updates (single source: [.cli-pin](./.cli-pin), enforced by CI). The `bash -lc` wrapper forces login-shell PATH resolution so a globally installed CLI is found even when Claude Code launches from a GUI context. That line runs on macOS, Linux and Windows with Git Bash. On Windows without Git for Windows, Claude Code runs hook commands in PowerShell, which reads the start of each command as a comment and runs `node scripts/hook.mjs <command>`: the same CLI commands and the same pinned fallback, with no Bash needed.
 
 ## What leaves your machine, and when
 
@@ -51,7 +51,7 @@ still fire at their events, and each CLI command checks for a credential
 first — finding none, it exits silently and **sends nothing about you or
 your workspace to mySecond**. The one pre-connect network action is the
 fallback itself: on a machine without a global `mysecond` binary, `npx`
-downloads the pinned `@mysecond/cli@1.13.1` package from
+downloads the pinned `@mysecond/cli@1.13.2` package from
 `registry.npmjs.org` at the hook's first run — a normal npm package
 download, carrying no data about you or your workspace beyond the download
 request itself. The downloaded CLI then finds no credential and exits

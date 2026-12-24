@@ -146,11 +146,11 @@ if ((Resolve-Path $D).Path.TrimEnd('\') -ieq (Resolve-Path $HOME).Path.TrimEnd('
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
 $LINKED = 0
 try { mysecond.cmd link *> $null; if ($LASTEXITCODE -eq 0) { $LINKED = 1 } } catch {}
-if ($LINKED -eq 0) { try { npx.cmd -y '@mysecond/cli@1.13.1' link *> $null } catch {} }
+if ($LINKED -eq 0) { try { npx.cmd -y '@mysecond/cli@1.13.2' link *> $null } catch {} }
 $PULL_OK = 0
 try { mysecond.cmd sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 if ($PULL_OK -eq 0) {
-  try { npx.cmd -y '@mysecond/cli@1.13.1' sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
+  try { npx.cmd -y '@mysecond/cli@1.13.2' sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 }
 $D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
 $sk = Join-Path $D '.claude\skills'
@@ -181,6 +181,6 @@ $S = Join-Path $HOME ".mysecond\projects\$H\install-state.json"
 if ((Test-Path $S) -and ((Get-Content -Raw $S) -match '"base_plugin_version":\s*"[0-9a-f]')) {
   (Get-Content -Raw $S) -replace '"base_plugin_version":\s*"[0-9a-f]*"', '"base_plugin_version": null' | Set-Content -NoNewline -Encoding utf8 $S
   'RESET'
-  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y @mysecond/cli@1.13.1 sync 2>&1 }
+  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y @mysecond/cli@1.13.2 sync 2>&1 }
 } else { 'NO_RECORD' }
 ```
