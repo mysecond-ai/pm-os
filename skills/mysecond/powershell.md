@@ -143,6 +143,10 @@ Give the call a 300-second timeout, as in `SKILL.md`.
 $D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
 # The home folder is never a workspace (see SKILL.md Step 6).
 if ((Resolve-Path $D).Path.TrimEnd('\') -ieq (Resolve-Path $HOME).Path.TrimEnd('\')) { 'WORKSPACE=home'; return }
+# Run from the home folder, as the hooks do: npx and Windows also look in the
+# current folder. The CLI finds the project by this variable.
+$OLD = $env:CLAUDE_PROJECT_DIR; $env:CLAUDE_PROJECT_DIR = $D
+Push-Location $HOME
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
 $LINKED = 0
 try { mysecond.cmd link *> $null; if ($LASTEXITCODE -eq 0) { $LINKED = 1 } } catch {}
@@ -152,7 +156,8 @@ try { mysecond.cmd sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch 
 if ($PULL_OK -eq 0) {
   try { npx.cmd -y '@mysecond/cli@1.13.2' sync 2>&1; if ($LASTEXITCODE -eq 0) { $PULL_OK = 1 } } catch {}
 }
-$D = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
+Pop-Location
+$env:CLAUDE_PROJECT_DIR = $OLD
 $sk = Join-Path $D '.claude\skills'
 if ($PULL_OK -eq 1 -and (Test-Path $sk) -and (Get-ChildItem -Force $sk | Select-Object -First 1)) { 'WORKSPACE=synced' } else { 'WORKSPACE=not-synced' }
 ```
@@ -181,6 +186,10 @@ $S = Join-Path $HOME ".mysecond\projects\$H\install-state.json"
 if ((Test-Path $S) -and ((Get-Content -Raw $S) -match '"base_plugin_version":\s*"[0-9a-f]')) {
   (Get-Content -Raw $S) -replace '"base_plugin_version":\s*"[0-9a-f]*"', '"base_plugin_version": null' | Set-Content -NoNewline -Encoding utf8 $S
   'RESET'
-  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y @mysecond/cli@1.13.2 sync 2>&1 }
+  $OLD = $env:CLAUDE_PROJECT_DIR; $env:CLAUDE_PROJECT_DIR = $D
+  Push-Location $HOME
+  mysecond sync 2>&1; if ($LASTEXITCODE -ne 0) { npx -y '@mysecond/cli@1.13.2' sync 2>&1 }
+  Pop-Location
+  $env:CLAUDE_PROJECT_DIR = $OLD
 } else { 'NO_RECORD' }
 ```
