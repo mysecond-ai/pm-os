@@ -18,9 +18,10 @@
 // checked by scripts/check-allowlist.sh rule 5.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { enableAutoUpdate } from './autoupdate.mjs';
 
-const PINNED = '@mysecond/cli@1.13.1';
+const PINNED = '@mysecond/cli@1.13.3';
 
 // command -> does it fall back to the pinned npx copy when `mysecond` is
 // missing? Mirrors the old hook strings exactly.
@@ -42,11 +43,19 @@ if (!process.stdin.isTTY) {
   try { input = readFileSync(0, 'utf8'); } catch { input = ''; }
 }
 
+// Run from the home folder, with the project passed by CLAUDE_PROJECT_DIR.
+// npx also looks for packages and an .npmrc in the current folder, and Windows
+// looks there for programs, so the project must not be the current folder.
+const cwd = homedir();
+const env = { ...process.env, CLAUDE_PROJECT_DIR: process.env.CLAUDE_PROJECT_DIR || process.cwd() };
+
 // stdout passes through (SessionStart output becomes session context, as
 // before); stderr is dropped, as the old `2>/dev/null` did.
 const run = (file, args, shell) => {
   const r = spawnSync(file, args, {
     input,
+    cwd,
+    env,
     stdio: ['pipe', 'inherit', 'ignore'],
     shell,
     windowsHide: true,
@@ -67,7 +76,7 @@ try {
     let line = `mysecond ${cmd} --silent 2>/dev/null`;
     if (withNpx) line += ` || npx -y ${PINNED} ${cmd} --silent 2>/dev/null`;
     line += ' || true';
-    const r = spawnSync('bash', ['-lc', line], { input, stdio: ['pipe', 'inherit', 'ignore'] });
+    const r = spawnSync('bash', ['-lc', line], { input, cwd, env, stdio: ['pipe', 'inherit', 'ignore'] });
     // No bash at all (rare minimal Linux): run the CLI directly instead.
     if (r.error && r.error.code === 'ENOENT') {
       if (!run('mysecond', [cmd, '--silent'], false) && withNpx) {

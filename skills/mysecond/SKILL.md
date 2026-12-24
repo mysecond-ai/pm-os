@@ -212,11 +212,15 @@ if [ "$(cd "$D" 2>/dev/null && pwd -P)" = "$(cd "$HOME" && pwd -P)" ]; then
   echo "WORKSPACE=home"; exit 0
 fi
 # Same resolution the plugin's hooks use: CLI on PATH first, pinned npx second.
+# Run from the home folder, as the hooks do: npx also looks for packages and
+# settings in the current folder. The CLI finds the project by this variable.
+export CLAUDE_PROJECT_DIR="$D"
+cd ~ || exit 1
 # Link this folder first; ignore failure (CLIs before 1.13 have no `link`).
-mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.13.1 link >/dev/null 2>&1 || true
+mysecond link >/dev/null 2>&1 || npx -y @mysecond/cli@1.13.3 link >/dev/null 2>&1 || true
 # No --silent here: --silent caps the sync request at 8 seconds for
 # session-start fast-fail, and this first pull is the biggest one there is.
-if mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.1 sync 2>&1; then
+if mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.3 sync 2>&1; then
   PULL_OK=1
 else
   PULL_OK=0
@@ -227,12 +231,8 @@ fi
 # committed .claude/skills, so non-empty without a clean pull would call
 # a failed download synced. Deliberately NOT a timestamp on
 # .claude/sync-state.json: `push` writes that file too, so a fresh mtime
-# can belong to an earlier turn's push rather than to this pull. The path
-# is relative to the current directory, which is why Step 6 runs from the
-# project directory: the sync writes under $CLAUDE_PROJECT_DIR when that
-# is set, and a check read from a different directory answers for the
-# wrong directory — in either direction.
-D="${CLAUDE_PROJECT_DIR:-$PWD}"
+# can belong to an earlier turn's push rather than to this pull.
+cd "$D"
 if [ "$PULL_OK" = 1 ] && [ -n "$(ls -A "$D/.claude/skills" 2>/dev/null)" ]; then
   echo "WORKSPACE=synced"
 else
@@ -299,7 +299,9 @@ S="$HOME/.mysecond/projects/$H/install-state.json"
 if [ -f "$S" ] && grep -q '"base_plugin_version": *"[0-9a-f]' "$S"; then
   sed -i.bak 's/"base_plugin_version": *"[0-9a-f]*"/"base_plugin_version": null/' "$S" && rm -f "$S.bak"
   echo "RESET"
-  mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.1 sync 2>&1
+  export CLAUDE_PROJECT_DIR="$D"; cd ~ || exit 1
+  mysecond sync 2>&1 || npx -y @mysecond/cli@1.13.3 sync 2>&1
+  cd "$D"
 else
   echo "NO_RECORD"
 fi
